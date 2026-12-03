@@ -1,3 +1,4 @@
+import {WaypointCard,photoStops,type WaypointRecord} from './WaypointCard'
 import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from 'react'
 import {Map as GLMap,addProtocol,setWorkerUrl,type StyleSpecification,type LayerSpecification,type SourceSpecification,type GeoJSONSource} from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -60,13 +61,17 @@ function style(online:boolean):StyleSpecification{
   sources.extent={type:'geojson',data:{type:'LineString',coordinates:corners}}
   layers.push({id:'offline-detail-boundary',type:'line',source:'extent',minzoom:8,paint:{'line-color':'#e3b574','line-width':2,'line-dasharray':[3,2]}})
  }
+ sources.plan={type:'geojson',data:empty};layers.push({id:'planned-order',type:'line',source:'plan',paint:{'line-color':'#f0c883','line-width':2.5,'line-dasharray':[2,2]}});
  layers.push({id:'selected-building',minzoom:14,type:'line',source:'selection',paint:{'line-color':'#f5c875','line-width':3}},{id:'mission-pins',type:'circle',source:'tasks',paint:{'circle-radius':['case',['==',['get','selected'],true],8,5],'circle-color':['case',['==',['get','dropped'],true],'#88979a','#dfb477'],'circle-stroke-color':'#233b44','circle-stroke-width':2}})
+ layers.push({id:'tracked-waypoint',type:'symbol',source:'tasks',filter:['==',['get','tracked'],true],layout:{'text-field':['concat','◆  ',['get','title']],'text-font':['Noto Sans Regular'],'text-size':14,'text-offset':[0,-1.4],'text-allow-overlap':true},paint:{'text-color':'#ffe0a4','text-halo-color':'#152831','text-halo-width':2}})
  return {version:8,glyphs:online?provider+'/fonts/{fontstack}/{range}.pbf':'aegis://font/{fontstack}/{range}.pbf',sources,layers}
 }
 export type MapActions={focus:(local:boolean)=>void}
-type Props={online:boolean;flat:boolean;overview:(v:boolean)=>void;menu:()=>void;selected:number;spots:(Spot & {point?:number[]|null;choice?:string})[];pick:(n:number)=>void;labels:boolean;buildings:boolean;roads:boolean;initialLocal:boolean}
+type Props={online:boolean;flat:boolean;overview:(v:boolean)=>void;menu:()=>void;selected:number;spots:(Spot & WaypointRecord)[];tracked:number|null;track:(id:number|null)=>void;note:(id:number,value:string)=>void;drop:(id:number)=>void;openBoard:()=>void;pick:(n:number)=>void;labels:boolean;buildings:boolean;roads:boolean;initialLocal:boolean}
 export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref){
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap|null>(null),latest=useRef(props)
+ const [opened,setOpened]=useState<number|null>(null)
+ const openedTask=props.spots.find(s=>s.id===opened && s.id===props.selected)
  latest.current=props
  const [loaded,ready]=useState(0),[note,show]=useState('')
  function focus(local:boolean){map.current?.jumpTo({center:local?london:[0,20],zoom:local?16:1.4,pitch:local&&!latest.current.flat?55:0,bearing:local&&!latest.current.flat?25:0});show('')}
@@ -85,7 +90,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   gl.on('contextmenu',e=>{e.originalEvent.preventDefault();latest.current.menu()})
   gl.on('click',e=>{
    const pin=gl.queryRenderedFeatures(e.point,{layers:['mission-pins']})[0]
-   if(pin){latest.current.pick(Number(pin.properties.task));return}
+   if(pin){const id=Number(pin.properties.task);latest.current.pick(id);setOpened(id);return}setOpened(null)
    const f=gl.queryRenderedFeatures(e.point,{layers:['volume','footprints']})[0]
    if(!f){show('');gl.getSource<GeoJSONSource>('selection')?.setData(empty);return}
    gl.getSource<GeoJSONSource>('selection')?.setData({type:'Feature',properties:{},geometry:f.geometry})
@@ -107,13 +112,17 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   gl.setLayoutProperty('volume','visibility',props.buildings&&!props.flat?'visible':'none')
   for(const z of (props.online?[14]:levels))gl.setLayoutProperty('roads'+z,'visibility',props.roads?'visible':'none')
   gl.setLayoutProperty('mission-pins','visibility',props.labels?'visible':'none')
-  gl.getSource<GeoJSONSource>('tasks')?.setData({type:'FeatureCollection',features:props.spots.flatMap(s=>s.point?[{type:'Feature' as const,properties:{task:s.id,selected:s.id===props.selected,dropped:s.choice==='Dropped'},geometry:{type:'Point' as const,coordinates:s.point}}]:[])})
- },[loaded,props.online,props.flat,props.labels,props.buildings,props.roads,props.spots,props.selected])
+  const coords=photoStops(props.spots).map(t=>t.point!)
+  gl.getSource<GeoJSONSource>('plan')?.setData(coords.length>1?{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:coords}}:empty)
+  gl.setLayoutProperty('tracked-waypoint','visibility',props.labels?'visible':'none')
+  gl.getSource<GeoJSONSource>('tasks')?.setData({type:'FeatureCollection',features:props.spots.flatMap(s=>s.point?[{type:'Feature' as const,properties:{task:s.id,title:s.title,tracked:s.id===props.tracked,selected:s.id===props.selected,dropped:s.choice==='Dropped'},geometry:{type:'Point' as const,coordinates:s.point}}]:[])})
+ },[loaded,props.online,props.flat,props.labels,props.buildings,props.roads,props.spots,props.selected,props.tracked])
  useEffect(()=>{if(loaded)map.current?.jumpTo({pitch:props.flat?0:55,bearing:props.flat?0:25})},[loaded,props.flat])
  useEffect(()=>{
   const gl=map.current, spot=latest.current.spots.find(s=>s.id===props.selected)
   if(loaded && gl && spot?.point)gl.jumpTo({center:[spot.point[0],spot.point[1]],zoom:spot.city==='UK'&&spot.point[1]<52?15.6:9})
  },[props.selected,loaded])
- return <><div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{note&&<output className="buildingNote" role="status">{note}{note.startsWith('Map error')&&<button onClick={()=>{show('');ready(0);map.current?.setStyle(style(latest.current.online),{diff:false})}}>Retry map</button>}<button aria-label="Dismiss"  onClick={()=>show('')}>×</button></output>}</>
+ return <><div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{openedTask&&map.current&&<WaypointCard key={openedTask.id} map={map.current} task={openedTask} tasks={props.spots} tracked={props.tracked} track={props.track} note={props.note} drop={props.drop} openBoard={props.openBoard} close={()=>setOpened(null)}/ >}{note&&<output className="buildingNote" role="status">{note}{note.startsWith('Map error')&&<button onClick={()=>{show('');ready(0);map.current?.setStyle(style(latest.current.online),{diff:false})}}>Retry map</button>}<button aria-label="Dismiss"  onClick={()=>show('')}>×</button></output>}</>
 })
+
 

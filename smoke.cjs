@@ -51,7 +51,22 @@ async function run(){await connect();
  };
  await check("document.body?.innerText.includes('330 minutes available')");
  await check("document.querySelectorAll('canvas.maplibregl-canvas').length>0");
- const shot=async name=>{if(process.env.AEGIS_SCREENSHOTS){const {data}=await rpc('Page.captureScreenshot',{format:'png'});require('node:fs').writeFileSync(join(process.env.AEGIS_SCREENSHOTS,name+'.png'),Buffer.from(data,'base64'))}};await check("document.querySelector('.vector-map')?.dataset.idleZoom >= 15");await shot('atlas');await click('3D');await check("Number(document.querySelector('.vector-map')?.dataset.visibleVolumes)>0");await shot('buildings-3d');await click('2D');
+ const shot=async name=>{if(process.env.AEGIS_SCREENSHOTS){const {data}=await rpc('Page.captureScreenshot',{format:'png'});require('node:fs').writeFileSync(join(process.env.AEGIS_SCREENSHOTS,name+'.png'),Buffer.from(data,'base64'))}};await check("document.querySelector('.vector-map')?.dataset.idleZoom >= 15");await shot('atlas');
+ const center=await evaluate("(()=>{const r=document.querySelector('canvas.maplibregl-canvas').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+ for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,...center,button:'left',clickCount:1});
+ await check("document.querySelector('.objective-popup h3')?.textContent==='Tower Bridge'");
+ await click('Track objective');
+ await evaluate("(()=>{const el=document.querySelector('.objective-popup textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'Try the south bank');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
+ await click('Save note');await click('Drop Shad Thames');
+ await check("document.querySelector('.objective-popup strong')?.textContent==='St Dunstan in the East'");
+ await shot('waypoint');
+ await click('Open task');
+ await check("Array.from(document.querySelectorAll('.tasktile')).some(el=>['Tower Bridge','Tracked objective','Try the south bank'].every(v=>el.innerText.includes(v)))");
+ await rpc('Page.reload',{});await pause(500);
+ await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Try the south bank')");
+ await pick('Shad Thames');await click('Include in plan');await pick('Tower Bridge');await click('Geospatial');
+ await check("Number(document.querySelector('.vector-map')?.dataset.idleZoom)>15");
+await click('3D');await check("Number(document.querySelector('.vector-map')?.dataset.visibleVolumes)>0");await shot('buildings-3d');await click('2D');
  await pick('Shad Thames');
  await check("document.querySelector('aside h2').textContent==='Shad Thames'");
  await click('Drop from plan');
@@ -79,6 +94,7 @@ async function run(){await connect();
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
 
 
 
