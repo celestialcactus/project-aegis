@@ -119,10 +119,44 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await check("document.body?.innerText.includes('Complete required predecessors first')");
  await branch('London arrival');await pick('Middle Eastern dinner');await click('Include in plan');
  await pick('Asian dinner');await click('Include in plan');await pick('Middle Eastern dinner');
- await check("document.querySelector('aside').innerText.includes('Candidate')"); console.log('PASS · browser interaction, reload, constraints and shared selection');
+ await check("document.querySelector('aside').innerText.includes('Candidate')");
+ await branch('Photo day');await pick('Tower Bridge');await click('Geospatial');
+ await check("Number(document.querySelector('.vector-map')?.dataset.idleZoom)>15");
+ const wheelAction=async name=>{
+  await evaluate("document.querySelector('.pinWheel [aria-label="+JSON.stringify(name)+"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))");
+  await pause(100);
+ };
+ const right=async (x,y)=>{
+  for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,x,y,button:'right',clickCount:1});
+  await check("!!document.querySelector('.pinWheel')");
+ };
+ await right(850,625);await wheelAction('Mark');await shot('mark-wheel');await wheelAction('Place of interest');
+ await evaluate("(()=>{let e=document.querySelector('.pinWheel input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'River viewpoint');e.dispatchEvent(new Event('input',{bubbles:true}))})()");
+ await click('Save place');await check("!!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
+ const badge=await evaluate("(()=>{const r=document.querySelector('[aria-label=\"Inspect place River viewpoint\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+ await right(...badge);await wheelAction('Mark');await wheelAction('Place of interest');
+ await check("document.querySelector('.pinWheel input').value==='River viewpoint'");
+ await evaluate("document.querySelector('.pinWheel input').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));document.querySelector('.wheelBackdrop').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
+ await right(...badge);await wheelAction('Track');await wheelAction('Use as origin');
+ await check("document.querySelector('.routeTracker strong')?.textContent==='River viewpoint'");
+ await right(890,615);await wheelAction('Ping');await wheelAction('Double pulse');
+ await check("!!document.querySelector('.placeBadge.pinging')");
+ await right(895,610);await wheelAction('Route to');await wheelAction('Walk');
+ await check("document.querySelector('.routeTracker strong').textContent==='River viewpoint' && document.querySelector('.routeTracker').innerText.includes('Destination')");
+ await click('Tracked objective');
+ await pause(600);
+ // Fit can move the original pin; use its current on-screen coordinates.
+ const refreshed=await evaluate("(()=>{const r=document.querySelector('[aria-label=\"Inspect place River viewpoint\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+ await right(...refreshed);await wheelAction('Mark');await wheelAction('Task objective');
+ await evaluate("(()=>{let e=document.querySelector('.pinWheel select');e.value=[...e.options].find(o=>o.textContent.endsWith('Early dinner')).value;e.dispatchEvent(new Event('change',{bubbles:true}))})()");
+ await click('Set objective location');await check("!!document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
+ await rpc('Page.reload',{});await check("document.querySelector('.routeTracker strong')?.textContent==='River viewpoint' && !!document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
+ console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
-const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
+const timeout=setTimeout(()=>{browser.kill();process.exit(1)},150000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
+
 
 
 

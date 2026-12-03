@@ -101,6 +101,13 @@ for(const [mode,g] of Object.entries(graphs)){
   for(const id of g.keys())if(!core.has(id))g.delete(id)
  }
 }
+// Compact local network for routes involving user-placed pins.
+const networks={}
+for(const [mode,graph] of Object.entries(graphs)){
+ const ids=new Map([...graph.keys()].map((id,i)=>[id,i]))
+ networks[mode]=[...graph.values()].map(node=>[Math.round(node.point[0]*1e6),Math.round(node.point[1]*1e6),...[...node.edges.keys()].filter(id=>ids.has(id)).map(id=>ids.get(id))])
+}
+fs.writeFileSync(new URL('../pin-network.json',import.meta.url),JSON.stringify(networks))
 const cache=new Map()
 function route(mode,from,to){
  const key=[mode,from,to].join('|')
@@ -236,3 +243,4 @@ if(central){
  }
  fs.writeFileSync(new URL('../poi-routes.json',import.meta.url),JSON.stringify(poi))
 }
+

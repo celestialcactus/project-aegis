@@ -6,7 +6,7 @@ import catalogue from './photo-routes.json'
 import type {WaypointRecord} from './WaypointCard'
 
 export type Mode='Walk'|'Transit'|'Car'
-export type Route={rail?:boolean;railFirst?:boolean;description?:string;meters:number;legs:number[][][];board?:string;alight?:string}
+export type Route={snap?:[number,number];rail?:boolean;railFirst?:boolean;description?:string;meters:number;legs:number[][][];board?:string;alight?:string}
 const routes:Record<string,Partial<Record<Mode,Route|null>>>={...catalogue,...poiCatalogue}
 export function routeFor(from?:WaypointRecord,to?:WaypointRecord,mode:Mode='Walk'){
  return lookupRoute(from?.key,to?.key,mode)
@@ -36,7 +36,7 @@ export function BeaconMarker({map,task,tracked,open}:{map:GLMap;task:WaypointRec
   const button=document.createElement('button')
   button.className='waypointBeacon '+(tracked?'tracked':task.choice==='Dropped'?'dropped':'normal')
   button.setAttribute('aria-label','Inspect '+(tracked?'tracked objective ':'objective ')+task.title)
-  button.title=task.title;button.onclick=e=>{e.stopPropagation();open(task.id)}
+  button.dataset.objective=String(task.id);button.title=task.title;button.onclick=e=>{e.stopPropagation();open(task.id)}
   const root=createRoot(button);root.render(tracked?<Beacon/>:<NormalWaypoint/>)
   const marker=new Marker({element:button,anchor:'bottom'}).setLngLat([task.point[0],task.point[1]]).addTo(map)
   return ()=>{marker.remove();queueMicrotask(()=>root.unmount())}
@@ -46,6 +46,7 @@ export function BeaconMarker({map,task,tracked,open}:{map:GLMap;task:WaypointRec
 export function RouteTracker({from,to,mode,change,map,route,placeView,controls}:{from:string;to?:string;mode:Mode;change:(m:Mode)=>void;map:GLMap;route?:Route;placeView:boolean;controls:React.ReactNode}){
  return <section className="routeTracker" aria-label="Tracked route"><Beacon/><div>{controls}<small>{placeView?'START · TRACKED POI':'TRACKED OBJECTIVE'}</small><strong>{from}</strong>
  {to?<><p>{placeView?'Destination':'Next'} · {to}</p><div role="group" aria-label="Route mode">{(['Walk','Transit','Car'] as const).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>change(m)}>{m}</button>)}</div>
- {route?<>{route.description?<><p>{route.description}</p><small>Rail shown station to station · timetable unverified · Powered by TfL Open Data</small></>:<small>{(route.meters/1000).toFixed(2)} km · {mode==='Transit'?'Walk + TfL bus 78':'Offline street estimate'}</small>}{route.board&&<><p>{route.board} → {route.alight}</p><small>Powered by TfL Open Data · timetable unverified</small></>}<button onClick={()=>fitRoute(map,route)}>Show route</button></>:<small>{from===to?'Already at destination':'No offline '+mode.toLowerCase()+' route for this pair'}</small>}</>:<p>{placeView?'Choose a destination':'No further mapped stop'}</p>}</div></section>
+ {route?<>{route.description?<><p>{route.description}</p><small>Rail shown station to station · timetable unverified · Powered by TfL Open Data</small></>:<small>{(route.meters/1000).toFixed(2)} km · {mode==='Transit'?'Walk + TfL bus 78':'Offline street estimate'}</small>}{route.snap&&<small>Street access · {route.snap[0]} m from start, {route.snap[1]} m from destination</small>}{route.board&&<><p>{route.board} → {route.alight}</p><small>Powered by TfL Open Data · timetable unverified</small></>}<button onClick={()=>fitRoute(map,route)}>Show route</button></>:<small>{from===to?'Already at destination':'No offline '+mode.toLowerCase()+' route for this pair'}</small>}</>:<p>{placeView?'Choose a destination':'No further mapped stop'}</p>}</div></section>
 }
+
 

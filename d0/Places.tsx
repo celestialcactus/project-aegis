@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import {Marker,type Map as GLMap} from 'maplibre-gl'
 import {travelTasks} from './travel.js'
 
-export type Place={id:string;name:string;point:[number,number];precision:string;links:string[]}
+export type Place={id:string;name:string;point:[number,number];precision:string;note?:string;links:string[]}
 export const places:Place[]=[
  {id:'hanger-lane',name:'Hanger Lane',point:[-.292,51.53],precision:'Area reference · hotel position unverified',links:['2-1','3-0','3-6','4-0','4-6']},
  {id:'monument',name:'The Monument',point:[-.0859,51.51],precision:'Approximate landmark location',links:[]},
@@ -15,6 +15,6 @@ export function PlaceBadge({map,place,shared,tracked,ping,open}:{map:GLMap;place
   const marker=new Marker({element:host,offset:shared?[20,-16]:[0,0]}).setLngLat(place.point).addTo(map)
   return ()=>{marker.remove()}
  },[map,place,shared,host])
- return createPortal(<button className={'placeBadge'+(tracked?' followed':'')+(ping?' pinging':'')} aria-label={'Inspect place '+place.name} title={place.name} onClick={e=>{e.stopPropagation();open(place)}}>
+ return createPortal(<button data-place={place.id} className={'placeBadge'+(tracked?' followed':'')+(ping?' pinging':'')} aria-label={'Inspect place '+place.name} title={place.name} onClick={e=>{e.stopPropagation();open(place)}}>
  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20"><path d="M10 18s6-6.3 6-11a6 6 0 1 0-12 0c0 4.7 6 11 6 11Z" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="10" cy="7" r="2" fill="currentColor"/></svg></button>,host)
 }
