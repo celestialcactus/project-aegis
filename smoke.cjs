@@ -52,7 +52,11 @@ async function run(){await connect();
  await check("document.body?.innerText.includes('330 minutes available')");
  await check("document.querySelectorAll('canvas.maplibregl-canvas').length>0");
  const shot=async name=>{if(process.env.AEGIS_SCREENSHOTS){const {data}=await rpc('Page.captureScreenshot',{format:'png'});require('node:fs').writeFileSync(join(process.env.AEGIS_SCREENSHOTS,name+'.png'),Buffer.from(data,'base64'))}};await check("document.querySelector('.vector-map')?.dataset.idleZoom >= 15");await shot('atlas');
- const center=await evaluate("(()=>{const r=document.querySelector('canvas.maplibregl-canvas').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+ await check("document.querySelectorAll('.waypointBeacon.normal svg').length===4");
+ const crossing=require('./d0/photo-routes.json')['4-1/4-3'].Walk.legs[0];
+ assert(crossing.some(([lng,lat])=>lat>51.5068&&lng>-.075),'Use the north end of Tower Bridge');
+ assert(crossing.every(([lng])=>lng>-.085),'Avoid London Bridge');
+ const center=await evaluate("(()=>{const r=document.querySelector('[aria-label=\"Inspect objective Tower Bridge\"]').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
  for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,...center,button:'left',clickCount:1});
  await check("document.querySelector('.objective-popup h3')?.textContent==='Tower Bridge'");
  await click('Track objective');
@@ -63,7 +67,7 @@ async function run(){await connect();
  await evaluate("(()=>{const el=document.querySelector('.objective-popup textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'Try the south bank');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
  await click('Save note');await click('Drop Shad Thames');
  await check("document.querySelector('.objective-popup strong')?.textContent==='St Dunstan in the East'");
- await check("document.querySelector('.routeTracker').innerText.includes('St Dunstan in the East') && document.querySelector('.routeTracker').innerText.includes('2.44 km')");
+ await check("document.querySelector('.routeTracker').innerText.includes('St Dunstan in the East') && document.querySelector('.routeTracker').innerText.includes('1.47 km')");
  await click('Transit');await check("document.querySelector('.routeTracker').innerText.includes('Tower Gateway Station')");
  await click('Car');await check("document.querySelector('.routeTracker').innerText.includes('1.09 km')");
  await click('Walk');await click('Show route');await pause(550);await shot('street-route');
@@ -102,6 +106,8 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
+
 
 
 

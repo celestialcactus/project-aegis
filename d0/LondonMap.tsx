@@ -64,7 +64,7 @@ function style(online:boolean):StyleSpecification{
   layers.push({id:'offline-detail-boundary',type:'line',source:'extent',minzoom:8,paint:{'line-color':'#e3b574','line-width':2,'line-dasharray':[3,2]}})
  }
  sources.plan={type:'geojson',data:empty};layers.push({id:'planned-order',type:'line',source:'plan',paint:{'line-color':['match',['get','type'],'Car','#f1bb79','Transit','#baaae6','#82e4cc'],'line-width':4.5,'line-opacity':0.95}});
- layers.push({id:'selected-building',minzoom:14,type:'line',source:'selection',paint:{'line-color':'#f5c875','line-width':3}},{id:'mission-pins',type:'circle',source:'tasks',paint:{'circle-radius':['case',['==',['get','selected'],true],8,5],'circle-color':['case',['==',['get','dropped'],true],'#88979a','#dfb477'],'circle-stroke-color':'#233b44','circle-stroke-width':2}})
+ layers.push({id:'selected-building',minzoom:14,type:'line',source:'selection',paint:{'line-color':'#f5c875','line-width':3}})
  layers.push({id:'tracked-waypoint',type:'symbol',source:'tasks',filter:['==',['get','tracked'],true],layout:{'text-field':['concat','◆  ',['get','title']],'text-font':['Noto Sans Regular'],'text-size':14,'text-offset':[0,-1.4],'text-allow-overlap':true},paint:{'text-color':'#ffe0a4','text-halo-color':'#152831','text-halo-width':2}})
  return {version:8,glyphs:online?provider+'/fonts/{fontstack}/{range}.pbf':'aegis://font/{fontstack}/{range}.pbf',sources,layers}
 }
@@ -81,7 +81,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
  const index=stops.findIndex(t=>t.id===current?.id)
  const next=index>=0?stops[index+1]:undefined
  const route=routeFor(current,next,tracked?mode:'Walk')
- const openTracked=useCallback(()=>{if(latest.current.tracked!=null){latest.current.pick(latest.current.tracked);setOpened(latest.current.tracked)}},[])
+ const openObjective=useCallback((id:number)=>{latest.current.pick(id);setOpened(id)},[])
  latest.current=props
  const [loaded,ready]=useState(0),[note,show]=useState('')
  function focus(local:boolean){map.current?.jumpTo({center:local?london:[0,20],zoom:local?16:1.4,pitch:local&&!latest.current.flat?55:0,bearing:local&&!latest.current.flat?25:0});show('')}
@@ -99,8 +99,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   })
   gl.on('contextmenu',e=>{e.originalEvent.preventDefault();latest.current.menu()})
   gl.on('click',e=>{
-   const pin=gl.queryRenderedFeatures(e.point,{layers:['mission-pins']})[0]
-   if(pin){const id=Number(pin.properties.task);latest.current.pick(id);setOpened(id);return}setOpened(null)
+   setOpened(null)
    const f=gl.queryRenderedFeatures(e.point,{layers:['volume','footprints']})[0]
    if(!f){show('');gl.getSource<GeoJSONSource>('selection')?.setData(empty);return}
    gl.getSource<GeoJSONSource>('selection')?.setData({type:'Feature',properties:{},geometry:f.geometry})
@@ -121,7 +120,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   gl.setLayoutProperty('footprints','visibility',props.buildings?'visible':'none')
   gl.setLayoutProperty('volume','visibility',props.buildings&&!props.flat?'visible':'none')
   for(const z of (props.online?[14]:levels))gl.setLayoutProperty('roads'+z,'visibility',props.roads?'visible':'none')
-  gl.setLayoutProperty('mission-pins','visibility',props.labels?'visible':'none')
+
   gl.getSource<GeoJSONSource>('plan')?.setData({type:'FeatureCollection',features:(route?.legs||[]).map((coordinates,i)=>({type:'Feature',properties:{type:tracked&&mode==='Transit'&&i!==1?'Walk':tracked?mode:'Walk'},geometry:{type:'LineString',coordinates}}))})
   gl.setLayoutProperty('tracked-waypoint','visibility',props.labels?'visible':'none')
   gl.getSource<GeoJSONSource>('tasks')?.setData({type:'FeatureCollection',features:props.spots.flatMap(s=>s.point?[{type:'Feature' as const,properties:{task:s.id,title:s.title,tracked:s.id===props.tracked,selected:s.id===props.selected,dropped:s.choice==='Dropped'},geometry:{type:'Point' as const,coordinates:s.point}}]:[])})
@@ -131,8 +130,9 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   const gl=map.current, spot=latest.current.spots.find(s=>s.id===props.selected)
   if(loaded && gl && spot?.point)gl.jumpTo({center:[spot.point[0],spot.point[1]],zoom:spot.city==='UK'&&spot.point[1]<52?15.6:9})
  },[props.selected,loaded])
- return <><div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{tracked&&loaded&&map.current&&<><RouteTracker from={tracked} to={next} mode={mode} change={setMode} map={map.current} route={route}/>{props.labels&&<BeaconMarker map={map.current} task={tracked} open={openTracked}/>}</>}{openedTask&&map.current&&<WaypointCard key={openedTask.id} map={map.current} task={openedTask} tasks={props.spots} tracked={props.tracked} track={props.track} note={props.note} drop={props.drop} openBoard={props.openBoard} close={()=>setOpened(null)}/ >}{note&&<output className="buildingNote" role="status">{note}{note.startsWith('Map error')&&<button onClick={()=>{show('');ready(0);map.current?.setStyle(style(latest.current.online),{diff:false})}}>Retry map</button>}<button aria-label="Dismiss"  onClick={()=>show('')}>×</button></output>}</>
+ return <><div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{tracked&&loaded&&map.current&&<><RouteTracker from={tracked} to={next} mode={mode} change={setMode} map={map.current} route={route}/></>}{loaded>0&&map.current&&props.labels&&props.spots.filter(s=>s.point).map(s=><BeaconMarker key={s.id} map={map.current!} task={s} tracked={s.id===props.tracked} open={openObjective}/>)}{openedTask&&map.current&&<WaypointCard key={openedTask.id} map={map.current} task={openedTask} tasks={props.spots} tracked={props.tracked} track={props.track} note={props.note} drop={props.drop} openBoard={props.openBoard} close={()=>setOpened(null)}/ >}{note&&<output className="buildingNote" role="status">{note}{note.startsWith('Map error')&&<button onClick={()=>{show('');ready(0);map.current?.setStyle(style(latest.current.online),{diff:false})}}>Retry map</button>}<button aria-label="Dismiss"  onClick={()=>show('')}>×</button></output>}</>
 })
+
 
 
 

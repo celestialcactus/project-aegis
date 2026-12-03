@@ -30,6 +30,12 @@ for(const [key,packed] of Object.entries(tiles)){
     const point=[gx/scale*360-180,Math.atan(Math.sinh(Math.PI*(1-2*gy/scale)))*180/Math.PI]
     const level=j===0||j===line.length-1?0:p.layer||p.level||0
     const node={id:[gx,gy,level].join('/'),point}
+    // A footway that ends at another footway's interior vertex retains its
+    // mapped elevation. Keep its endpoint junction available at that grade.
+    if(walk && (j===0||j===line.length-1) && (p.layer||p.level)){
+     const elevated={id:[gx,gy,p.layer||p.level].join('/'),point}
+     link(graphs.Walk,node,elevated,0);link(graphs.Walk,elevated,node,0)
+    }
     if(previous){
      const cost=distance(previous.point,point)
      if(walk){link(graphs.Walk,previous,node,cost);link(graphs.Walk,node,previous,cost)}
@@ -191,6 +197,7 @@ for(const [i,a] of landmarks.entries())for(const b of landmarks.slice(i+1)){
  console.log(a.title,b.title,Object.entries(entry).map(([k,v])=>[k,v?.meters]))
 }
 fs.writeFileSync(new URL('../photo-routes.json',import.meta.url),JSON.stringify(catalog))
+
 
 
 
