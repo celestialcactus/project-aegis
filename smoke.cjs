@@ -78,14 +78,12 @@ async function run(){await connect();
  await evaluate("document.querySelector('.missionDirectory summary').click()");
  await click('Hanger Lane');await click('Track place');await click('Ping place');
  await shot('place-ping');await check("document.querySelector('.placeBadge.followed.pinging') && document.querySelector('.routeTracker').innerText.includes('Tower Bridge')");
- await click('Route here');
- await check("document.querySelector('.routeTracker')?.innerText.includes('Destination · Hanger Lane') && document.querySelector('.routeTracker').innerText.includes('westbound Central line') && !!document.querySelector('.waypointBeacon.tracked')");
- await pause(600);await shot('poi-route');
- await click('Walk');await check("document.querySelector('.routeTracker').innerText.includes('direct distance') && document.querySelector('.routeTracker').innerText.includes('No offline walk route')");
+ await check("document.querySelector('.routeTracker strong').innerText==='Hanger Lane' && document.querySelector('.routeTracker').innerText.includes('Destination · Tower Bridge') && document.querySelector('.routeTracker').innerText.includes('Central line to Bank')");
+ await click('Tracked objective');await pause(600);await shot('poi-route');
+ await click('Walk');await check("document.querySelector('.routeTracker').innerText.includes('No offline walk route')");
  await click('Transit');await click('Next objective');
- await check("document.querySelector('.routeTracker').innerText.includes('Next · St Dunstan in the East') && !!document.querySelector('.placeBadge.followed')");
- await click('Tracked POI');await check("document.querySelector('.routeTracker').innerText.includes('westbound Central line')");
- await click('Next objective');
+ await check("document.querySelector('.routeTracker strong').innerText==='Hanger Lane' && document.querySelector('.routeTracker').innerText.includes('Destination · St Dunstan in the East')");
+ await click('Tracked objective');
  await evaluate("Array.from(document.querySelectorAll('.missionDirectory details button')).find(b=>b.textContent.includes('Hanger Lane')).click()");
  await evaluate("Array.from(document.querySelectorAll('.placeCard .directoryItem')).find(b=>b.innerText.includes('Return')).click()");
  await check("document.querySelector('.objective-popup h3')?.innerText.includes('Return')");
@@ -125,6 +123,7 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
 
 
 

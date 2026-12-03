@@ -44,7 +44,8 @@ export function BeaconMarker({map,task,tracked,open}:{map:GLMap;task:WaypointRec
  return null
 }
 export function RouteTracker({from,to,mode,change,map,route,placeView,controls}:{from:string;to?:string;mode:Mode;change:(m:Mode)=>void;map:GLMap;route?:Route;placeView:boolean;controls:React.ReactNode}){
- return <section className="routeTracker" aria-label="Tracked route"><Beacon/><div>{controls}<small>{placeView?'ROUTE TO PLACE':'TRACKED OBJECTIVE'}</small><strong>{from}</strong>
+ return <section className="routeTracker" aria-label="Tracked route"><Beacon/><div>{controls}<small>{placeView?'START · TRACKED POI':'TRACKED OBJECTIVE'}</small><strong>{from}</strong>
  {to?<><p>{placeView?'Destination':'Next'} · {to}</p><div role="group" aria-label="Route mode">{(['Walk','Transit','Car'] as const).map(m=><button key={m} aria-pressed={mode===m} onClick={()=>change(m)}>{m}</button>)}</div>
- {route?<>{route.description?<><p>{route.description}</p><small>Rail shown station to station · timetable unverified · Powered by TfL Open Data</small></>:<small>{(route.meters/1000).toFixed(2)} km · {mode==='Transit'?'Walk + TfL bus 78':'Offline street estimate'}</small>}{route.board&&<><p>{route.board} → {route.alight}</p><small>Powered by TfL Open Data · timetable unverified</small></>}<button onClick={()=>fitRoute(map,route)}>Show route</button></>:<small>{from===to?'Already at destination':'No offline '+mode.toLowerCase()+' route for this pair'}</small>}</>:<p>No further mapped stop</p>}</div></section>
+ {route?<>{route.description?<><p>{route.description}</p><small>Rail shown station to station · timetable unverified · Powered by TfL Open Data</small></>:<small>{(route.meters/1000).toFixed(2)} km · {mode==='Transit'?'Walk + TfL bus 78':'Offline street estimate'}</small>}{route.board&&<><p>{route.board} → {route.alight}</p><small>Powered by TfL Open Data · timetable unverified</small></>}<button onClick={()=>fitRoute(map,route)}>Show route</button></>:<small>{from===to?'Already at destination':'No offline '+mode.toLowerCase()+' route for this pair'}</small>}</>:<p>{placeView?'Choose a destination':'No further mapped stop'}</p>}</div></section>
 }
+
