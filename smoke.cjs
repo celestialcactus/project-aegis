@@ -6,7 +6,7 @@ const {pathToFileURL} = require('node:url');
 const assert = require('node:assert/strict');
 const profile=mkdtempSync(join(tmpdir(),'aegis-test-'));
 const browser=spawn(process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
- ['--headless','--disable-gpu','--disable-background-networking','--disable-sync','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],
+ ['--headless','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking','--disable-sync','--no-first-run','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],
  {stdio:['ignore','ignore','ignore','pipe','pipe'],windowsHide:true});
 let seq=0,socket;
 const waiting=new Map();
@@ -16,7 +16,7 @@ async function connect(){
  const [port,path]=readFileSync(join(profile,'DevToolsActivePort'),'utf8').trim().split(/\r?\n/);
  socket=new WebSocket('ws://127.0.0.1:'+port+path);
  await new Promise((ok,fail)=>{socket.onopen=ok;socket.onerror=fail});
- socket.onmessage=e=>{const msg=JSON.parse(e.data);waiting.get(msg.id)?.(msg);waiting.delete(msg.id)};
+ socket.onmessage=e=>{const msg=JSON.parse(e.data);if(msg.method==="Runtime.exceptionThrown")console.error(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);waiting.get(msg.id)?.(msg);waiting.delete(msg.id)};
  return;
  }catch{await new Promise(r=>setTimeout(r,100))}
  }
@@ -37,32 +37,52 @@ async function run(){await connect();
  assert.ok(!r.exceptionDetails,r.exceptionDetails?.exception?.description);
  return r.result.value;
  };
- await rpc('Page.navigate',{url:pathToFileURL(resolve('index.html')).href});
- async function ready(){for(let i=0;i<80;i++){if(await evaluate("!!document.querySelector('#complete')"))return;await new Promise(r=>setTimeout(r,50))}throw Error('Page unavailable')}
- await ready();
- const check=async expr=>assert.equal(await evaluate(expr),true,expr);
- await check("$('budget').textContent.includes('330')");
- await evaluate("$('depart').value='12:30';$('depart').dispatchEvent(new Event('change'))");
- for(const view of ['Geo Map','Dependency Graph','Task Manager']){
- await evaluate('document.querySelector(\'[data-view="'+view+'"]\').click()');
- await check("$('heading').textContent.includes('270') && $('detail').textContent.includes('270') && $('detail').textContent.includes('Tower Bridge')");
+ await rpc('Emulation.setDeviceMetricsOverride',{width:1920,height:1080,deviceScaleFactor:1,mobile:false});await rpc('Runtime.enable',{});await rpc('Page.navigate',{url:pathToFileURL(resolve('index.html')).href});
+ const pause=ms=>new Promise(ok=>setTimeout(ok,ms));
+ const check=async expression=>{
+  for(let i=0;i<160;i++){if(await evaluate(expression))return;await pause(80)}
+  throw Error('Failed: '+expression+' · '+await evaluate("document.body?.innerText.slice(0,1400)"));
+ };
+ const click=async label=>{await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim().endsWith("+JSON.stringify(label)+")).click()");await pause(120)};
+ const pick=async title=>{
+
+  await evaluate("(()=>{let s=document.querySelector('[aria-label=\"Selected task\"]');s.value=Array.from(s.options).find(o=>o.textContent.endsWith("+JSON.stringify(title)+")).value;s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+  await pause(120);
+ };
+ await check("document.body?.innerText.includes('330 minutes available')");
+ await check("document.querySelectorAll('canvas.maplibregl-canvas').length>0");
+ const shot=async name=>{if(process.env.AEGIS_SCREENSHOTS){const {data}=await rpc('Page.captureScreenshot',{format:'png'});require('node:fs').writeFileSync(join(process.env.AEGIS_SCREENSHOTS,name+'.png'),Buffer.from(data,'base64'))}};await check("document.querySelector('.vector-map')?.dataset.idleZoom >= 15");await shot('atlas');await click('3D');await check("Number(document.querySelector('.vector-map')?.dataset.visibleVolumes)>0");await shot('buildings-3d');await click('2D');
+ await pick('Shad Thames');
+ await check("document.querySelector('aside h2').textContent==='Shad Thames'");
+ await click('Drop from plan');
+ await evaluate("(()=>{let el=document.querySelector('input[type=time]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'12:30');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))})()");
+ await check("document.body?.innerText.includes('270 minutes available')");
+ for(const tab of ['Task board','Sequence','Geospatial']){
+  await click(tab);await check("document.querySelector('aside h2').textContent==='Shad Thames' && document.body?.innerText.includes('270 minutes available')");
+  await shot(tab);if(tab==='Task board')await check("document.querySelectorAll('.lane').length===4");
+  if(tab==='Sequence')await check("document.querySelectorAll('.sequenceScroll path[stroke-dasharray]').length>0");
  }
- await evaluate("document.querySelector('[data-id=\"4-2\"]').click();$('choice').click()");
- await check("choice(record('4-2'))==='Dropped' && !actual(record('4-2')) && !$('complete').disabled");
- await rpc('Page.reload',{});await new Promise(r=>setTimeout(r,250));await ready();
- await check("state.departure==='12:30' && state.id==='4-2' && choice(record('4-2'))==='Dropped'");
- for(const id of ['4-1','4-3']){
- await evaluate("select('"+id+"')");
- await check("!$('choice') && $('detail').textContent.includes('Pinned')");
+ await rpc('Page.reload',{});await pause(350);
+ await check("document.body?.innerText.includes('270 minutes available') && document.querySelector('aside h2').textContent==='Shad Thames' && document.body?.innerText.includes('Include in plan')");
+ for(const title of ['Tower Bridge','St Dunstan in the East']){
+  await pick(title);await check("document.querySelector('aside').innerText.includes('Pinned') && !document.querySelector('aside').innerText.includes('Drop from plan')");
  }
- await evaluate("select('4-3');$('complete').click()");
- await check("actual(record('4-3')) && !actual(record('4-1'))");
- await evaluate("select('5-2')");await check("$('complete').disabled");
- await evaluate("select('5-1');$('complete').click();select('5-2')");await check("!$('complete').disabled");
- await evaluate("select('2-3');$('choice').click();select('2-4');$('choice').click()");
- await check("choice(record('2-3'))==='Candidate' && choice(record('2-4'))==='Included'");
- console.log('PASS · browser interaction, reload, constraints and shared selection');
+ await click('Task board');
+ const stateChange=value=>evaluate("(()=>{let s=document.querySelector('[aria-label=\"Task state\"]');s.value="+JSON.stringify(value)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
+ await stateChange('Done');await check("document.querySelector('aside').innerText.includes('Recorded complete')");
+ const branch=async name=>{await evaluate("(()=>{let s=document.querySelector('.heading select');s.value="+JSON.stringify(name)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");await pause(120)};
+ await branch('Homeward crossing');await pick('JFK → Connecticut');await stateChange('Done');
+ await check("document.body?.innerText.includes('Complete required predecessors first')");
+ await branch('London arrival');await pick('Middle Eastern dinner');await click('Include in plan');
+ await pick('Asian dinner');await click('Include in plan');await pick('Middle Eastern dinner');
+ await check("document.querySelector('aside').innerText.includes('Candidate')"); console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
-const timeout=setTimeout(()=>{browser.kill();process.exit(1)},30000);
+const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
+
+
+
+
+
 

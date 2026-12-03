@@ -1,0 +1,13 @@
+node_modules/
+dist/
+/d0/AEGIS-D0.html
+/d0/london-tiles.json
+/d0/captures/
+__pycache__/
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+MISSION-CONTEXT.md

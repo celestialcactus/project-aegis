@@ -1,0 +1,77 @@
+[
+  {
+    "city": "London",
+    "center": [
+      -0.092,
+      51.514
+    ],
+    "stages": [
+      {
+        "zoom": 5,
+        "renderedFeatureHits": 32
+      },
+      {
+        "zoom": 11,
+        "renderedFeatureHits": 619
+      },
+      {
+        "zoom": 16.6,
+        "renderedFeatureHits": 249
+      }
+    ],
+    "pitch": 55.00000000000001,
+    "bearing": 28,
+    "selection": {
+      "id": 1008359570,
+      "geometry": "MultiPolygon",
+      "height": 19,
+      "properties": {
+        "colour": "white",
+        "render_height": 19,
+        "render_min_height": 0
+      }
+    },
+    "positiveHeightHits": 239,
+    "taskHits": 1,
+    "errors": [],
+    "remoteTileURLs": 12,
+    "sampleTile": "https://tiles.openfreemap.org/planet/20261122_124456_pt/5/15/10.pbf"
+  },
+  {
+    "city": "Amsterdam",
+    "center": [
+      4.8952,
+      52.3713
+    ],
+    "stages": [
+      {
+        "zoom": 5,
+        "renderedFeatureHits": 47
+      },
+      {
+        "zoom": 11,
+        "renderedFeatureHits": 1041
+      },
+      {
+        "zoom": 16.6,
+        "renderedFeatureHits": 222
+      }
+    ],
+    "pitch": 55.00000000000001,
+    "bearing": 28,
+    "selection": {
+      "id": 35804820,
+      "geometry": "MultiPolygon",
+      "height": 19,
+      "properties": {
+        "render_height": 19,
+        "render_min_height": 0
+      }
+    },
+    "positiveHeightHits": 210,
+    "taskHits": 1,
+    "errors": [],
+    "remoteTileURLs": 18,
+    "sampleTile": "https://tiles.openfreemap.org/planet/20261122_124456_pt/5/16/10.pbf"
+  }
+]

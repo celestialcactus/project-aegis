@@ -44,3 +44,4 @@ const groups = [
  ]
 ];
 const records = groups.flatMap((rows,branch)=>rows.map(([name,window,evidence,kind='planned'],i)=>({id:branch+'-'+i,branch,name,window,evidence,kind})));
+export {records, branches};
