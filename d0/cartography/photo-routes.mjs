@@ -131,15 +131,19 @@ function route(mode,from,to){
  }
  cache.set(key,result);return result
 }
-const services=process.argv.slice(2).map(path=>{
+const services=process.argv.slice(2,4).map(path=>{
  const data=JSON.parse(fs.readFileSync(path)),line=JSON.parse(data.lineStrings[0])[0]
  const stops=data.stopPointSequences[0].stopPoint.map(s=>({name:s.name,point:[s.lon,s.lat]}))
  return {line,stops}
 })
+const central=process.argv[4]?JSON.parse(fs.readFileSync(process.argv[4])):null
+const bank=[-.088899,51.513356],hanger=[-.292704,51.530177]
+const monument={key:'the-monument',point:[-.0859,51.51]}
+const cityPlaces=[...landmarks,monument]
 // Insert access points on street segments. A long bridge span can have no
 // mapped vertex near a landmark even when the landmark lies on the span.
 for(const graph of Object.values(graphs)){
- const access=[...landmarks.map(t=>t.point),...services.flatMap(s=>s.stops.filter(t=>landmarks.some(l=>distance(l.point,t.point)<1400)).map(t=>t.point))]
+ const access=[bank,...cityPlaces.map(t=>t.point),...services.flatMap(s=>s.stops.filter(t=>landmarks.some(l=>distance(l.point,t.point)<1400)).map(t=>t.point))]
  const segments=[]
  for(const [a,node] of graph)for(const b of node.edges.keys()){
   if(!graph.has(b)||(a>b&&graph.get(b).edges.has(a)))continue
@@ -204,3 +208,31 @@ fs.writeFileSync(new URL('../photo-routes.json',import.meta.url),JSON.stringify(
 
 
 
+
+if(central){
+ const line=central.lineStrings.map(s=>JSON.parse(s)[0]).find(points=>[bank,hanger].every(p=>points.some(q=>distance(p,q)<40)))
+ if(!line)throw Error('No Central line branch serving both stations')
+ const index=p=>line.findIndex(q=>distance(p,q)<40)
+ const west=index(hanger),east=index(bank)
+ const rail=west<east?line.slice(west,east+1).reverse():line.slice(east,west+1)
+ const poi={}
+ for(const a of cityPlaces){
+  const walk=route('Walk',a.point,bank)
+  if(walk){
+   const legs=[walk.coordinates,rail]
+   poi[a.key+'/hanger-lane']={Transit:{legs,meters:walk.meters+Math.round(rail.reduce((sum,p,i)=>sum+(i?distance(p,rail[i-1]):0),0)),description:'Walk to Bank · westbound Central line to Hanger Lane station',rail:true}}
+   poi['hanger-lane/'+a.key]={Transit:{...poi[a.key+'/hanger-lane'].Transit,legs:[rail.slice().reverse(),walk.coordinates.slice().reverse()],description:'Central line to Bank · walk to destination',railFirst:true}}
+  }
+  for(const b of cityPlaces.filter(b=>a!==b)){
+   if(catalog[a.key+'/'+b.key])continue
+   const options={}
+   for(const mode of ['Walk','Car']){
+    const path=route(mode,a.point,b.point)
+    if(path)options[mode]={meters:path.meters,legs:[path.coordinates]}
+   }
+   options.Transit=transit(a.point,b.point)
+   poi[a.key+'/'+b.key]=options
+  }
+ }
+ fs.writeFileSync(new URL('../poi-routes.json',import.meta.url),JSON.stringify(poi))
+}
