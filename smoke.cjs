@@ -151,10 +151,34 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await evaluate("(()=>{let e=document.querySelector('.pinWheel select');e.value=[...e.options].find(o=>o.textContent.endsWith('Early dinner')).value;e.dispatchEvent(new Event('change',{bubbles:true}))})()");
  await click('Set objective location');await check("!!document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
  await rpc('Page.reload',{});await check("document.querySelector('.routeTracker strong')?.textContent==='River viewpoint' && !!document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
+ const placeMenu=async()=>{
+  const xy=await evaluate("(()=>{const r=document.querySelector('[aria-label=\"Inspect place River viewpoint\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+  await right(...xy);await wheelAction('Mark');
+ };
+ const field=async value=>evaluate("(()=>{const el=document.querySelector('.pinWheel input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}))})()");
+ await check("!!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
+ await placeMenu();await wheelAction('Task objective');await click('Create new task');await field('Photograph the viewpoint');await click('Create task');
+ await check("!!document.querySelector('[aria-label=\"Inspect objective Photograph the viewpoint\"]')");
+ await click('Task board');await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Photograph the viewpoint')");await click('Geospatial');
+ await check("Number(document.querySelector('.vector-map')?.dataset.idleZoom)>15");
+ const manageTask=async action=>{
+  await placeMenu();await wheelAction('Manage');
+  await evaluate("(()=>{const el=document.querySelector('.pinWheel select');el.value=[...el.options].find(o=>o.text.includes('viewpoint photo')||o.text.includes('Photograph the viewpoint')).value;el.dispatchEvent(new Event('change',{bubbles:true}))})()");
+  await click(action);
+ };
+ await manageTask('Update objective');await field('New viewpoint photo');await click('Save changes');
+ await check("!!document.querySelector('[aria-label=\"Inspect objective New viewpoint photo\"]')");
+ await manageTask('Delete objective');await click('Delete objective');
+ await check("!document.querySelector('[aria-label=\"Objective New viewpoint photo\"]') && !!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
+ await placeMenu();await wheelAction('Manage');await click('Remove objective pin');await click('Remove objective pin');
+ await check("!!document.querySelector('[aria-label=\"Objective Early dinner\"]') && !document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
+ await placeMenu();await wheelAction('Manage');await click('Remove place pin');await click('Remove place pin');
+ await rpc('Page.reload',{});await check("document.querySelector('.missionDirectory') && !document.querySelector('[aria-label=\"Inspect place River viewpoint\"]') && !document.querySelector('[aria-label=\"Objective New viewpoint photo\"]')");
  console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},150000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
 
 
 
