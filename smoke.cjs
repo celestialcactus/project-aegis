@@ -45,6 +45,9 @@ async function run(){await connect();
  };
  const click=async label=>{await evaluate("Array.from(document.querySelectorAll('button')).find(b=>b.textContent.trim().endsWith("+JSON.stringify(label)+")).click()");await pause(120)};
  const pick=async title=>{
+  if(await evaluate("!!document.querySelector('.missionDirectory')")){
+   await evaluate("Array.from(document.querySelectorAll('.directoryItem')).find(b=>b.getAttribute('aria-label')==="+JSON.stringify('Objective '+title)+").click()");await pause(200);return
+  }
 
   await evaluate("(()=>{let s=document.querySelector('[aria-label=\"Selected task\"]');s.value=Array.from(s.options).find(o=>o.textContent.endsWith("+JSON.stringify(title)+")).value;s.dispatchEvent(new Event('change',{bubbles:true}))})()");
   await pause(120);
@@ -72,7 +75,14 @@ async function run(){await connect();
  await click('Car');await check("document.querySelector('.routeTracker').innerText.includes('1.09 km')");
  await click('Walk');await click('Show route');await pause(550);await shot('street-route');
  await shot('waypoint');
- await click('Open task');
+ await evaluate("document.querySelector('.missionDirectory summary').click()");
+ await click('Hanger Lane');await click('Track place');await click('Ping place');
+ await shot('place-ping');await check("document.querySelector('.placeBadge.followed.pinging') && document.querySelector('.routeTracker').innerText.includes('Tower Bridge')");
+ await evaluate("Array.from(document.querySelectorAll('.placeCard .directoryItem')).find(b=>b.innerText.includes('Return')).click()");
+ await check("document.querySelector('.objective-popup h3')?.innerText.includes('Return')");
+ await pick('Early dinner');
+ await check("document.querySelector('.geoFloating.objective-popup')?.innerText.includes('Location unknown') && document.querySelector('.routeTracker').innerText.includes('Tower Bridge')");
+ await pick('Tower Bridge');await click('Open task');
  await check("Array.from(document.querySelectorAll('.tasktile')).some(el=>['Tower Bridge','Tracked objective','Try the south bank'].every(v=>el.innerText.includes(v)))");
  await rpc('Page.reload',{});await pause(500);
  await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Try the south bank')");
@@ -80,19 +90,19 @@ async function run(){await connect();
  await check("Number(document.querySelector('.vector-map')?.dataset.idleZoom)>15");
 await click('3D');await check("Number(document.querySelector('.vector-map')?.dataset.visibleVolumes)>0");await shot('buildings-3d');await click('2D');
  await pick('Shad Thames');
- await check("document.querySelector('aside h2').textContent==='Shad Thames'");
+ await check("(document.querySelector('.directoryItem[aria-current=true] b')?.textContent||document.querySelector('aside h2')?.textContent)==='Shad Thames'");
  await click('Drop from plan');
  await evaluate("(()=>{let el=document.querySelector('input[type=time]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'12:30');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))})()");
  await check("document.body?.innerText.includes('270 minutes available')");
  for(const tab of ['Task board','Sequence','Geospatial']){
-  await click(tab);await check("document.querySelector('aside h2').textContent==='Shad Thames' && document.body?.innerText.includes('270 minutes available')");
+  await click(tab);await check("(document.querySelector('.directoryItem[aria-current=true] b')?.textContent||document.querySelector('aside h2')?.textContent)==='Shad Thames' && document.body?.innerText.includes('270 minutes available')");
   await shot(tab);if(tab==='Task board')await check("document.querySelectorAll('.lane').length===4");
   if(tab==='Sequence')await check("document.querySelectorAll('.sequenceScroll path[stroke-dasharray]').length>0");
  }
  await rpc('Page.reload',{});await pause(350);
- await check("document.body?.innerText.includes('270 minutes available') && document.querySelector('aside h2').textContent==='Shad Thames' && document.body?.innerText.includes('Include in plan')");
+ await check("document.querySelector('.vector-map')?.dataset.idleZoom !== undefined && !!document.querySelector('.missionDirectory')");await pick('Shad Thames');await check("document.body?.innerText.includes('270 minutes available') && (document.querySelector('.directoryItem[aria-current=true] b')?.textContent||document.querySelector('aside h2')?.textContent)==='Shad Thames' && document.body?.innerText.includes('Include in plan')");
  for(const title of ['Tower Bridge','St Dunstan in the East']){
-  await pick(title);await check("document.querySelector('aside').innerText.includes('Pinned') && !document.querySelector('aside').innerText.includes('Drop from plan')");
+  await pick(title);await check("document.querySelector('.objective-popup').innerText.includes('Pinned') && !document.querySelector('.objective-popup').innerText.includes('Drop from plan')");
  }
  await click('Task board');
  const stateChange=value=>evaluate("(()=>{let s=document.querySelector('[aria-label=\"Task state\"]');s.value="+JSON.stringify(value)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
@@ -106,6 +116,9 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
+
+
 
 
 

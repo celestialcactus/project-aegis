@@ -1,3 +1,4 @@
+import {places,PlaceBadge,type Place} from './Places'
 import {useCallback} from 'react'
 import {BeaconMarker,RouteTracker,routeFor,type Mode} from './RouteTracker'
 import {WaypointCard,photoStops,type WaypointRecord} from './WaypointCard'
@@ -68,11 +69,15 @@ function style(online:boolean):StyleSpecification{
  layers.push({id:'tracked-waypoint',type:'symbol',source:'tasks',filter:['==',['get','tracked'],true],layout:{'text-field':['concat','◆  ',['get','title']],'text-font':['Noto Sans Regular'],'text-size':14,'text-offset':[0,-1.4],'text-allow-overlap':true},paint:{'text-color':'#ffe0a4','text-halo-color':'#152831','text-halo-width':2}})
  return {version:8,glyphs:online?provider+'/fonts/{fontstack}/{range}.pbf':'aegis://font/{fontstack}/{range}.pbf',sources,layers}
 }
-export type MapActions={focus:(local:boolean)=>void}
-type Props={online:boolean;flat:boolean;overview:(v:boolean)=>void;menu:()=>void;selected:number;spots:(Spot & WaypointRecord)[];tracked:number|null;track:(id:number|null)=>void;note:(id:number,value:string)=>void;drop:(id:number)=>void;openBoard:()=>void;pick:(n:number)=>void;labels:boolean;buildings:boolean;roads:boolean;initialLocal:boolean}
+export type MapActions={inspect:(id:number)=>void;place:(id:string)=>void;focus:(local:boolean)=>void}
+type Props={details:React.ReactNode;poi:string|null;trackPlace:(id:string|null)=>void;online:boolean;flat:boolean;overview:(v:boolean)=>void;menu:()=>void;selected:number;spots:(Spot & WaypointRecord)[];tracked:number|null;track:(id:number|null)=>void;note:(id:number,value:string)=>void;drop:(id:number)=>void;openBoard:()=>void;pick:(n:number)=>void;labels:boolean;buildings:boolean;roads:boolean;initialLocal:boolean}
 export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref){
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap|null>(null),latest=useRef(props)
  const [opened,setOpened]=useState<number|null>(null)
+ const [viewPlace,setPlace]=useState<Place|null>(null)
+ const [ping,setPing]=useState<{id:string}|null>(null)
+ useEffect(()=>{if(ping){const timer=setTimeout(()=>setPing(null),4000);return ()=>clearTimeout(timer)}},[ping])
+ function inspectPlace(p:Place){setOpened(null);setPlace(p);map.current?.jumpTo({center:p.point,zoom:p.id==="hanger-lane"?10:15})}
  const openedTask=props.spots.find(s=>s.id===opened && s.id===props.selected)
  const [mode,setMode]=useState<Mode>('Walk')
  const stops=photoStops(props.spots)
@@ -81,11 +86,12 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
  const index=stops.findIndex(t=>t.id===current?.id)
  const next=index>=0?stops[index+1]:undefined
  const route=routeFor(current,next,tracked?mode:'Walk')
- const openObjective=useCallback((id:number)=>{latest.current.pick(id);setOpened(id)},[])
+ const openObjective=useCallback((id:number)=>{setPlace(null);latest.current.pick(id);setOpened(id)},[])
+ const linkedPlace=places.find(p=>p.links.includes(openedTask?.key||''))
  latest.current=props
  const [loaded,ready]=useState(0),[note,show]=useState('')
  function focus(local:boolean){map.current?.jumpTo({center:local?london:[0,20],zoom:local?16:1.4,pitch:local&&!latest.current.flat?55:0,bearing:local&&!latest.current.flat?25:0});show('')}
- useImperativeHandle(ref,()=>({focus}))
+ useImperativeHandle(ref,()=>({focus,inspect:openObjective,place:(id:string)=>{const p=places.find(p=>p.id===id);if(p)inspectPlace(p)}}))
  useEffect(()=>{
   let gl:GLMap
   try{gl=new GLMap({container:host.current!,style:style(props.online),hash:'atlas',center:props.initialLocal?london:[0,20],zoom:props.initialLocal?16:1.4,maxZoom:19,transformRequest:resourceRequest,attributionControl:false,fadeDuration:0})}catch{show('MapLibre could not start WebGL. Enable browser graphics acceleration and reload.');return}
@@ -99,7 +105,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   })
   gl.on('contextmenu',e=>{e.originalEvent.preventDefault();latest.current.menu()})
   gl.on('click',e=>{
-   setOpened(null)
+   setOpened(null);setPlace(null)
    const f=gl.queryRenderedFeatures(e.point,{layers:['volume','footprints']})[0]
    if(!f){show('');gl.getSource<GeoJSONSource>('selection')?.setData(empty);return}
    gl.getSource<GeoJSONSource>('selection')?.setData({type:'Feature',properties:{},geometry:f.geometry})
@@ -128,10 +134,16 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
  useEffect(()=>{if(loaded)map.current?.jumpTo({pitch:props.flat?0:55,bearing:props.flat?0:25})},[loaded,props.flat])
  useEffect(()=>{
   const gl=map.current, spot=latest.current.spots.find(s=>s.id===props.selected)
-  if(loaded && gl && spot?.point)gl.jumpTo({center:[spot.point[0],spot.point[1]],zoom:spot.city==='UK'&&spot.point[1]<52?15.6:9})
+  const point=spot?.point||places.find(p=>p.links.includes(spot?.key||''))?.point; if(loaded && gl && point)gl.jumpTo({center:[point[0],point[1]],zoom:!spot?.point?10:spot.city==='UK'&&point[1]<52?15.6:9})
  },[props.selected,loaded])
- return <><div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{tracked&&loaded&&map.current&&<><RouteTracker from={tracked} to={next} mode={mode} change={setMode} map={map.current} route={route}/></>}{loaded>0&&map.current&&props.labels&&props.spots.filter(s=>s.point).map(s=><BeaconMarker key={s.id} map={map.current!} task={s} tracked={s.id===props.tracked} open={openObjective}/>)}{openedTask&&map.current&&<WaypointCard key={openedTask.id} map={map.current} task={openedTask} tasks={props.spots} tracked={props.tracked} track={props.track} note={props.note} drop={props.drop} openBoard={props.openBoard} close={()=>setOpened(null)}/ >}{note&&<output className="buildingNote" role="status">{note}{note.startsWith('Map error')&&<button onClick={()=>{show('');ready(0);map.current?.setStyle(style(latest.current.online),{diff:false})}}>Retry map</button>}<button aria-label="Dismiss"  onClick={()=>show('')}>×</button></output>}</>
+ return <><div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{tracked&&loaded&&map.current&&<><RouteTracker from={tracked} to={next} mode={mode} change={setMode} map={map.current} route={route}/></>}{loaded>0&&map.current&&props.labels&&props.spots.filter(s=>s.point).map(s=><BeaconMarker key={s.id} map={map.current!} task={s} tracked={s.id===props.tracked} open={openObjective}/>)}{loaded>0&&map.current&&places.filter(p=>p.id===props.poi||!p.links.length||props.spots.some(t=>p.links.includes(t.key||''))).map(p=><PlaceBadge key={p.id} map={map.current!} place={p} shared={props.labels&&props.spots.some(t=>t.point&&p.links.includes(t.key||''))} tracked={props.poi===p.id} ping={ping?.id===p.id} open={inspectPlace}/>)}
+ {viewPlace&&<section className="geoFloating placeCard"><button className="closeCard" onClick={()=>setPlace(null)}>Close</button><small>POINT OF INTEREST</small><h3>{viewPlace.name}</h3><p>{viewPlace.precision}</p><button onClick={()=>props.trackPlace(props.poi===viewPlace.id?null:viewPlace.id)}>{props.poi===viewPlace.id?'Untrack place':'Track place'}</button> <button onClick={()=>{setPing({id:viewPlace.id});map.current?.easeTo({center:viewPlace.point,duration:250})}}>Ping place</button>{ping?.id===viewPlace.id&&<small role="status">Pinging place</small>}<h4>Linked objectives in this branch</h4>{props.spots.filter(t=>viewPlace.links.includes(t.key||'')).map(t=><button className="directoryItem" key={t.id} onClick={()=>openObjective(t.id)}>{t.title}</button>)}{!props.spots.some(t=>viewPlace.links.includes(t.key||''))&&<p>No linked objective</p>}</section>}
+ {openedTask&&map.current&&<WaypointCard details={props.details} place={linkedPlace?.name} anchor={linkedPlace?.point} inspectPlace={()=>linkedPlace&&inspectPlace(linkedPlace)} key={openedTask.id} map={map.current} task={openedTask} tasks={props.spots} tracked={props.tracked} track={props.track} note={props.note} drop={props.drop} openBoard={props.openBoard} close={()=>setOpened(null)}/ >}{note&&<output className="buildingNote" role="status">{note}{note.startsWith('Map error')&&<button onClick={()=>{show('');ready(0);map.current?.setStyle(style(latest.current.online),{diff:false})}}>Retry map</button>}<button aria-label="Dismiss"  onClick={()=>show('')}>×</button></output>}</>
 })
+
+
+
+
 
 
 
