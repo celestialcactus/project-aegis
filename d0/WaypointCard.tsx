@@ -15,7 +15,7 @@ export function WaypointCard({map,task,tasks,tracked,track,note,drop,openBoard,c
  closeRef.current=close
  useEffect(()=>{
   if(!task.point)return
-  const popup=new Popup({className:'objective-popup',offset:12,maxWidth:'300px',closeOnClick:false,focusAfterOpen:false})
+  const popup=new Popup({className:'objective-popup',offset:48,maxWidth:'300px',closeOnClick:false,focusAfterOpen:false})
    .setLngLat([task.point[0],task.point[1]]).setDOMContent(host).addTo(map)
   const dismiss=()=>closeRef.current()
   popup.on('close',dismiss)
@@ -28,8 +28,10 @@ export function WaypointCard({map,task,tasks,tracked,track,note,drop,openBoard,c
   <h3>{task.title}</h3><small>Approximate landmark location</small>
   <div><button onClick={()=>track(tracked===task.id?null:task.id)}>{tracked===task.id?'Untrack objective':'Track objective'}</button> <button onClick={openBoard}>Open task</button></div>
   {next&&<p>Next planned stop · <strong>{next.title}</strong> {next.kind==='optional'&&<button onClick={()=>drop(next.id)}>Drop {next.title}</button>}</p>}
-  {index>=0&&<small>Dashed line · planned order of mapped stops</small>}
+  {index>=0&&<small>Offline route preview · endpoints use nearby streets</small>}
   <label>Objective note<textarea maxLength={2000} value={draft} onChange={e=>{setDraft(e.target.value);setSaved(false)}}/></label>
   <button onClick={()=>{note(task.id,draft.trim());setDraft(draft.trim());setSaved(true)}}>Save note</button> {saved&&<small role="status">Saved</small>}
  </section>,host)
 }
+
+

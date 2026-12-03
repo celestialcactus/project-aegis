@@ -1,3 +1,4 @@
+import photoLandmarks from './photo-landmarks.json'
 import {records,branches} from './records.js';
 /* Travel extension for the exported D0 React workspace. Coordinates are approximate
    public landmarks. Uncertain activities and transfers have no point geometry. */
@@ -21,8 +22,7 @@ function readReplay() {
 const travelPoints = {
  '1-2':null,'1-3':[-3.83,53.28],'1-4':[-3.8,53.09],'1-5':[-3.17,52.97],
  '3-1':[-0.1608,51.5135],'3-5':[-0.123,51.512],
- '4-1':[-0.0754,51.5055],'4-2':[-0.073,51.5025],
- '4-3':[-0.0825,51.5096],'4-4':[-0.094,51.52]
+ ...Object.fromEntries(photoLandmarks.map(t=>[t.key,t.point]))
 };
 const travelTasks = records.map((r,index)=>({
  id:index+1, key:r.id,title:r.name,mission:branches[r.branch],city:r.id==='0-0'||r.id==='5-2'?'US':'UK',
@@ -73,5 +73,6 @@ function travelEdges(jsx,tasks,positions){
 
 
 export {branches,readReplay,travelKey,travelTasks,travelControls,travelPosition,travelEdges};
+
 
 

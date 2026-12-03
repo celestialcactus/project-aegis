@@ -56,9 +56,17 @@ async function run(){await connect();
  for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,...center,button:'left',clickCount:1});
  await check("document.querySelector('.objective-popup h3')?.textContent==='Tower Bridge'");
  await click('Track objective');
+ await check("document.querySelector('.waypointBeacon svg path') && document.querySelector('.routeTracker')?.innerText.includes('Shad Thames')");
+ await click('Transit');await check("document.querySelector('.routeTracker').innerText.includes('Druid Street')");
+ await click('Car');await check("document.querySelector('.routeTracker').innerText.includes('0.66 km')");
+ await click('Walk');
  await evaluate("(()=>{const el=document.querySelector('.objective-popup textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(el,'Try the south bank');el.dispatchEvent(new Event('input',{bubbles:true}))})()");
  await click('Save note');await click('Drop Shad Thames');
  await check("document.querySelector('.objective-popup strong')?.textContent==='St Dunstan in the East'");
+ await check("document.querySelector('.routeTracker').innerText.includes('St Dunstan in the East') && document.querySelector('.routeTracker').innerText.includes('2.44 km')");
+ await click('Transit');await check("document.querySelector('.routeTracker').innerText.includes('Tower Gateway Station')");
+ await click('Car');await check("document.querySelector('.routeTracker').innerText.includes('1.09 km')");
+ await click('Walk');await click('Show route');await pause(550);await shot('street-route');
  await shot('waypoint');
  await click('Open task');
  await check("Array.from(document.querySelectorAll('.tasktile')).some(el=>['Tower Bridge','Tracked objective','Try the south bank'].every(v=>el.innerText.includes(v)))");
@@ -94,6 +102,8 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},90000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
+
 
 
 
