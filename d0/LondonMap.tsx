@@ -72,11 +72,11 @@ function style(online:boolean):StyleSpecification{
  return {version:8,glyphs:online?provider+'/fonts/{fontstack}/{range}.pbf':'aegis://font/{fontstack}/{range}.pbf',sources,layers}
 }
 export type MapActions={inspect:(id:number)=>void;place:(id:string)=>void;focus:(local:boolean)=>void}
-type Props={manage:(a:string,p:Place,id:number,title:string,note:string,branch:string)=>void;branches:string[];activeBranch:string;places:Place[];allTasks:WaypointRecord[];attach:(p:Place,id:number)=>void;savePlace:(p:Place)=>void;details:React.ReactNode;poi:string|null;trackPlace:(id:string|null)=>void;online:boolean;flat:boolean;overview:(v:boolean)=>void;menu:()=>void;selected:number;spots:(Spot & WaypointRecord)[];tracked:number|null;track:(id:number|null)=>void;note:(id:number,value:string)=>void;drop:(id:number)=>void;openBoard:()=>void;pick:(n:number)=>void;labels:boolean;buildings:boolean;roads:boolean;initialLocal:boolean}
+type Props={movePlace:(p:Place,point:[number,number])=>void;manage:(a:string,p:Place,id:number,title:string,note:string,branch:string)=>void;branches:string[];activeBranch:string;places:Place[];allTasks:WaypointRecord[];attach:(p:Place,id:number)=>void;savePlace:(p:Place)=>void;details:React.ReactNode;poi:string|null;trackPlace:(id:string|null)=>void;online:boolean;flat:boolean;overview:(v:boolean)=>void;menu:()=>void;selected:number;spots:(Spot & WaypointRecord)[];tracked:number|null;track:(id:number|null)=>void;note:(id:number,value:string)=>void;drop:(id:number)=>void;openBoard:()=>void;pick:(n:number)=>void;labels:boolean;buildings:boolean;roads:boolean;initialLocal:boolean}
 export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref){
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap|null>(null),latest=useRef(props)
  const places=props.places
- const [moving,setMoving]=useState<{id:number;title:string}|null>(null)
+ const [moving,setMoving]=useState<{id?:number;place?:Place;title:string}|null>(null)
  useEffect(()=>{
   const gl=map.current
   if(!moving||!gl)return
@@ -94,7 +94,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
    const existing=latest.current.places.find(p=>p.id===poiId||!!key&&p.links.includes(key))
    const feature=gl.queryRenderedFeatures(pixel).find(f=>f.properties?.['name:en']||f.properties?.name)
    const name=feature?.properties?.['name:en']||feature?.properties?.name
-   latest.current.attach(existing||{id:'pin-'+crypto.randomUUID(),name:name||moving!.title,point:[lng,lat],links:[],precision:name?'Named map feature · selected point':'User-placed map pin'},moving!.id)
+   if(moving!.place)latest.current.movePlace(moving!.place,existing?.point||[lng,lat]);else latest.current.attach(existing||{id:'pin-'+crypto.randomUUID(),name:name||moving!.title,point:[lng,lat],links:[],precision:name?'Named map feature · selected point':'User-placed map pin'},moving!.id!)
    setMoving(null)
   }
   surface.classList.add('movingObjective');surface.addEventListener('click',placePin,true);document.addEventListener('keydown',stop)
@@ -122,7 +122,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
  const [destinationId,setDestinationId]=useState<string>(prefs.destination||'')
  const [preferredMode,setPreferredMode]=useState<Mode>(prefs.mode||'Walk')
  useEffect(()=>{try{localStorage.setItem('aegis.routing.v2',JSON.stringify({target,destination:destinationId,mode:preferredMode}))}catch{/* Session remains usable without storage. */}},[target,destinationId,preferredMode])
- const placeKey=(p:Place)=>p.id==='hanger-lane'?p.id:cataloguePlaces.find(c=>c.id===p.id)?.links[0]||p.id
+ const placeKey=(p:Place)=>p.precision==='User-positioned place'?'moved-'+p.id:p.id==='hanger-lane'?p.id:cataloguePlaces.find(c=>c.id===p.id)?.links[0]||p.id
  const destination=places.find(p=>p.id===destinationId)||(temporary?.id===destinationId?temporary:undefined)
  const objective=target==='next'?next:tracked
  const placeView=!!origin&&(target==='place'||!tracked)
@@ -157,6 +157,8 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   if(!wheel)return
   const p={...wheel.place,name:name||wheel.place.name,note:note??wheel.place.note}
   setWheel(null)
+  if(action==='Move place'){setMoving({place:p,title:p.name});setPlace(null);setOpened(null);return}
+  if(action==='Toggle place tracking'){props.trackPlace(props.poi===p.id?null:p.id);setTarget('objective');setManual('');return}
   if(action==='Move pin'&&wheel.objective!=null){setMoving({id:wheel.objective,title:wheel.objectiveName||'Objective'});setOpened(null);setPlace(null);return}
   if(action==='Single pulse'||action==='Double pulse'){setPulseCount(action==='Double pulse'?2:1);setPulse(p);setPing({id:p.id});return}
   if(['Walk','Car','Transit'].includes(action)){
@@ -239,7 +241,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   const gl=map.current, spot=latest.current.spots.find(s=>s.id===props.selected)
   const point=spot?.point||places.find(p=>p.links.includes(spot?.key||''))?.point; if(loaded && gl && point)gl.jumpTo({center:[point[0],point[1]],zoom:!spot?.point?10:spot.key?.startsWith('user-')||spot.city==='UK'&&point[1]<52?15.6:9})
  },[props.selected,loaded])
- return <>{moving&&<div className="moveNotice" role="status"><div><b>Move {moving.title}</b><small>Select a new map point or place.</small></div><button onClick={()=>setMoving(null)}>Cancel</button></div>}{wheel&&<PinWheel branches={props.branches} activeBranch={props.activeBranch} manage={(action,id,title,note,branch)=>{props.manage(action,wheel.place,id,title,note,branch);setWheel(null);setOpened(null);setPlace(null);if(action==='Remove place pin'){if(temporary?.id===wheel.place.id)setTemporary(null);if(destinationId===wheel.place.id){setDestinationId('');setTarget('objective')}}}} tasks={props.allTasks} target={wheel} act={wheelAction} close={()=>setWheel(null)}/>}<div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{(tracked||origin)&&loaded>0&&map.current&&<RouteTracker from={origin?.name||tracked?.title||''} to={origin?endName:next?.title} mode={activeMode} change={changeMode} map={map.current} route={route} placeView={!!origin} controls={<>
+ return <>{moving&&<div className="moveNotice" role="status"><div><b>Move {moving.title}</b><small>Select a new map point or place.</small></div>{moving.id!=null&&<button onClick={()=>{props.manage("Remove objective pin",places.find(p=>p.links.includes(props.allTasks.find(t=>t.id===moving.id)?.key||""))||places[0],moving.id!,"","","");setMoving(null)}}>Clear pin</button>}<button onClick={()=>setMoving(null)}>Cancel</button></div>}{wheel&&<PinWheel followed={props.poi===wheel.place.id} branches={props.branches} activeBranch={props.activeBranch} manage={(action,id,title,note,branch)=>{props.manage(action,wheel.place,id,title,note,branch);setWheel(null);setOpened(null);setPlace(null);if(action==='Remove place pin'){if(temporary?.id===wheel.place.id)setTemporary(null);if(destinationId===wheel.place.id){setDestinationId('');setTarget('objective')}}}} tasks={props.allTasks} target={wheel} act={wheelAction} close={()=>setWheel(null)}/>}<div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{(tracked||origin)&&loaded>0&&map.current&&<RouteTracker from={origin?.name||tracked?.title||''} to={origin?endName:next?.title} mode={activeMode} change={changeMode} map={map.current} route={route} placeView={!!origin} controls={<>
  {origin&&<div role="group" aria-label="Route target">{tracked&&<button aria-pressed={!placeView&&target!=='next'} onClick={()=>chooseTarget('objective')}>Tracked objective</button>}{next&&tracked&&<button aria-pressed={!placeView&&target==='next'} onClick={()=>chooseTarget('next')}>Next objective</button>}{destination&&<button aria-pressed={placeView} onClick={()=>chooseTarget('place',destination)}>Place destination</button>}</div>}
  {origin&&!route&&endPoint&&<small>{Math.round(new LngLat(...origin.point).distanceTo(new LngLat(endPoint[0],endPoint[1]))).toLocaleString()} m direct distance</small>}</>}/>}{loaded>0&&map.current&&props.labels&&props.spots.filter(s=>s.point).map(s=><BeaconMarker key={s.id} map={map.current!} task={s} tracked={s.id===props.tracked} open={openObjective}/>)}{loaded>0&&map.current&&places.filter(p=>p.id===props.poi||!p.links.length||props.spots.some(t=>p.links.includes(t.key||''))).map(p=><PlaceBadge key={p.id} map={map.current!} place={p} shared={props.labels&&props.spots.some(t=>t.point&&p.links.includes(t.key||''))} tracked={props.poi===p.id} ping={ping?.id===p.id} open={inspectPlace}/>)}
  {viewPlace&&<section className="geoFloating placeCard"><button className="closeCard" onClick={()=>setPlace(null)}>Close</button><small>POINT OF INTEREST</small><h3>{viewPlace.name}</h3><p>{viewPlace.precision}</p>{viewPlace.note&&<p>{viewPlace.note}</p>}{origin&&origin.id!==viewPlace.id&&<button onClick={()=>chooseTarget('place',viewPlace)}>Route here</button>} <button onClick={()=>{props.trackPlace(props.poi===viewPlace.id?null:viewPlace.id);setTarget('objective');setManual('')}}>{props.poi===viewPlace.id?'Untrack place':'Track place'}</button> <button onClick={()=>{setPing({id:viewPlace.id});map.current?.easeTo({center:viewPlace.point,duration:250})}}>Ping place</button>{ping?.id===viewPlace.id&&<small role="status">Pinging place</small>}<h4>Linked objectives in this branch</h4>{props.spots.filter(t=>viewPlace.links.includes(t.key||'')).map(t=><button className="directoryItem" key={t.id} onClick={()=>openObjective(t.id)}>{t.title}</button>)}{!props.spots.some(t=>viewPlace.links.includes(t.key||''))&&<p>No linked objective</p>}</section>}
