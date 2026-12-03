@@ -130,7 +130,7 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
   for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,x,y,button:'right',clickCount:1});
   await check("!!document.querySelector('.pinWheel')");
  };
- await right(850,625);await wheelAction('Mark');await shot('mark-wheel');await wheelAction('Place of interest');
+ await right(850,625);await check("Array.from(document.querySelectorAll('.pinWheel svg g')).map(g=>g.ariaLabel).join(',')==='Mark,Route to,Track,Ping'");await wheelAction('Mark');await shot('mark-wheel');await wheelAction('Place of interest');
  await evaluate("(()=>{let e=document.querySelector('.pinWheel input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'River viewpoint');e.dispatchEvent(new Event('input',{bubbles:true}))})()");
  await click('Save place');await check("!!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
  const badge=await evaluate("(()=>{const r=document.querySelector('[aria-label=\"Inspect place River viewpoint\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
@@ -157,18 +157,21 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  };
  const field=async value=>evaluate("(()=>{const el=document.querySelector('.pinWheel input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}))})()");
  await check("!!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
- await placeMenu();await wheelAction('Task objective');await click('Create new task');await field('Photograph the viewpoint');await click('Create task');
+ await placeMenu();await wheelAction('Task objective');await shot('task-location-dialog');await click('Create new task');await field('Photograph the viewpoint');await click('Create task');
  await check("!!document.querySelector('[aria-label=\"Inspect objective Photograph the viewpoint\"]')");
  await click('Task board');await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Photograph the viewpoint')");await click('Geospatial');
  await check("Number(document.querySelector('.vector-map')?.dataset.idleZoom)>15");
- const manageTask=async action=>{
-  await placeMenu();await wheelAction('Manage');
-  await evaluate("(()=>{const el=document.querySelector('.pinWheel select');el.value=[...el.options].find(o=>o.text.includes('viewpoint photo')||o.text.includes('Photograph the viewpoint')).value;el.dispatchEvent(new Event('change',{bubbles:true}))})()");
-  await click(action);
+ const objectiveMenu=async title=>{
+  await check("(()=>{const b=Array.from(document.querySelectorAll('[data-objective]')).find(b=>b.title==="+JSON.stringify(title)+");if(!b)return false;const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-objective]')===b})()");
+  const xy=await evaluate("(()=>{const b=Array.from(document.querySelectorAll('[data-objective]')).find(b=>b.title==="+JSON.stringify(title)+");const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
+  await right(...xy);await check("Array.from(document.querySelectorAll('.pinWheel svg g')).map(g=>g.ariaLabel).join(',')==='Edit,Move pin,Delete'");
  };
- await manageTask('Update objective');await field('New viewpoint photo');await click('Save changes');
- await check("!!document.querySelector('[aria-label=\"Inspect objective New viewpoint photo\"]')");
- await manageTask('Delete objective');await click('Delete objective');
+ await objectiveMenu('Photograph the viewpoint');await shot('objective-actions');await wheelAction('Edit');await field('New viewpoint photo');await click('Save changes');
+ await objectiveMenu('New viewpoint photo');await wheelAction('Move pin');await click('Cancel');
+ await objectiveMenu('New viewpoint photo');await wheelAction('Move pin');
+ for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,x:870,y:490,button:'left',clickCount:1});
+ await check("!document.querySelector('.moveNotice') && !!document.querySelector('[aria-label=\"Inspect objective New viewpoint photo\"]')");
+ await objectiveMenu('New viewpoint photo');await wheelAction('Delete');await click('Delete objective');
  await check("!document.querySelector('[aria-label=\"Objective New viewpoint photo\"]') && !!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
  await placeMenu();await wheelAction('Manage');await click('Remove objective pin');await click('Remove objective pin');
  await check("!!document.querySelector('[aria-label=\"Objective Early dinner\"]') && !document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
@@ -178,6 +181,8 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},150000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
+
+
 
 
 

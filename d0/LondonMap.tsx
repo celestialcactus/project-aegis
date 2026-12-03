@@ -76,6 +76,30 @@ type Props={manage:(a:string,p:Place,id:number,title:string,note:string,branch:s
 export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref){
  const host=useRef<HTMLDivElement>(null),map=useRef<GLMap|null>(null),latest=useRef(props)
  const places=props.places
+ const [moving,setMoving]=useState<{id:number;title:string}|null>(null)
+ useEffect(()=>{
+  const gl=map.current
+  if(!moving||!gl)return
+  const surface=gl.getContainer()
+  function stop(e:KeyboardEvent){if(e.key==='Escape')setMoving(null)}
+  function placePin(e:MouseEvent){
+   if(!gl)return
+   e.preventDefault();e.stopPropagation()
+   const node=e.target as Element,rect=surface.getBoundingClientRect()
+   const pixel:[number,number]=[e.clientX-rect.left,e.clientY-rect.top]
+   const [lng,lat]=gl.unproject(pixel).wrap().toArray()
+   const poiId=node.closest<HTMLElement>('[data-place]')?.dataset.place
+   const objectiveId=Number(node.closest<HTMLElement>('[data-objective]')?.dataset.objective)
+   const key=latest.current.allTasks.find(t=>t.id===objectiveId)?.key
+   const existing=latest.current.places.find(p=>p.id===poiId||!!key&&p.links.includes(key))
+   const feature=gl.queryRenderedFeatures(pixel).find(f=>f.properties?.['name:en']||f.properties?.name)
+   const name=feature?.properties?.['name:en']||feature?.properties?.name
+   latest.current.attach(existing||{id:'pin-'+crypto.randomUUID(),name:name||moving!.title,point:[lng,lat],links:[],precision:name?'Named map feature · selected point':'User-placed map pin'},moving!.id)
+   setMoving(null)
+  }
+  surface.classList.add('movingObjective');surface.addEventListener('click',placePin,true);document.addEventListener('keydown',stop)
+  return ()=>{surface.classList.remove('movingObjective');surface.removeEventListener('click',placePin,true);document.removeEventListener('keydown',stop)}
+ },[moving])
  const [wheel,setWheel]=useState<WheelTarget|null>(null)
  const [temporary,setTemporary]=useState<Place|null>(null)
  const [pulse,setPulse]=useState<Place|null>(null)
@@ -133,6 +157,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   if(!wheel)return
   const p={...wheel.place,name:name||wheel.place.name,note:note??wheel.place.note}
   setWheel(null)
+  if(action==='Move pin'&&wheel.objective!=null){setMoving({id:wheel.objective,title:wheel.objectiveName||'Objective'});setOpened(null);setPlace(null);return}
   if(action==='Single pulse'||action==='Double pulse'){setPulseCount(action==='Double pulse'?2:1);setPulse(p);setPing({id:p.id});return}
   if(['Walk','Car','Transit'].includes(action)){
    const m=action as Mode
@@ -173,7 +198,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
    const feature=existing?undefined:gl.queryRenderedFeatures(pixel).find(f=>f.properties?.['name:en']||f.properties?.name)
    const label=feature?.properties?.['name:en']||feature?.properties?.name
    setOpened(null);setPlace(null)
-   setWheel({x,y,objective:objective?.id,objectiveName:objective?.title,saved:!!existing,place:existing||{id:'pin-'+crypto.randomUUID(),name:label||'Map pin',point:[pos.lng,pos.lat],links:[],precision:label?'Map feature · '+feature?.sourceLayer+' · selected point':'User-placed map pin'}})
+   setMoving(null);setWheel({x,y,objective:objective?.id,objectiveName:objective?.title,saved:!!existing,place:existing||{id:'pin-'+crypto.randomUUID(),name:label||'Map pin',point:[pos.lng,pos.lat],links:[],precision:label?'Map feature · '+feature?.sourceLayer+' · selected point':'User-placed map pin'}})
   }
   let press:ReturnType<typeof setTimeout>|undefined,downX=0,downY=0,moved=false
   function cancel(){clearTimeout(press)}
@@ -214,7 +239,7 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   const gl=map.current, spot=latest.current.spots.find(s=>s.id===props.selected)
   const point=spot?.point||places.find(p=>p.links.includes(spot?.key||''))?.point; if(loaded && gl && point)gl.jumpTo({center:[point[0],point[1]],zoom:!spot?.point?10:spot.key?.startsWith('user-')||spot.city==='UK'&&point[1]<52?15.6:9})
  },[props.selected,loaded])
- return <>{wheel&&<PinWheel branches={props.branches} activeBranch={props.activeBranch} manage={(action,id,title,note,branch)=>{props.manage(action,wheel.place,id,title,note,branch);setWheel(null);setOpened(null);setPlace(null);if(action==='Remove place pin'){if(temporary?.id===wheel.place.id)setTemporary(null);if(destinationId===wheel.place.id){setDestinationId('');setTarget('objective')}}}} tasks={props.allTasks} target={wheel} act={wheelAction} close={()=>setWheel(null)}/>}<div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{(tracked||origin)&&loaded>0&&map.current&&<RouteTracker from={origin?.name||tracked?.title||''} to={origin?endName:next?.title} mode={activeMode} change={changeMode} map={map.current} route={route} placeView={!!origin} controls={<>
+ return <>{moving&&<div className="moveNotice" role="status"><div><b>Move {moving.title}</b><small>Select a new map point or place.</small></div><button onClick={()=>setMoving(null)}>Cancel</button></div>}{wheel&&<PinWheel branches={props.branches} activeBranch={props.activeBranch} manage={(action,id,title,note,branch)=>{props.manage(action,wheel.place,id,title,note,branch);setWheel(null);setOpened(null);setPlace(null);if(action==='Remove place pin'){if(temporary?.id===wheel.place.id)setTemporary(null);if(destinationId===wheel.place.id){setDestinationId('');setTarget('objective')}}}} tasks={props.allTasks} target={wheel} act={wheelAction} close={()=>setWheel(null)}/>}<div className="scene vector-map" ref={host} aria-label="MapLibre vector atlas" onKeyDown={e=>{if(e.key==='Home'){e.preventDefault();focus(false)}}}/>{(tracked||origin)&&loaded>0&&map.current&&<RouteTracker from={origin?.name||tracked?.title||''} to={origin?endName:next?.title} mode={activeMode} change={changeMode} map={map.current} route={route} placeView={!!origin} controls={<>
  {origin&&<div role="group" aria-label="Route target">{tracked&&<button aria-pressed={!placeView&&target!=='next'} onClick={()=>chooseTarget('objective')}>Tracked objective</button>}{next&&tracked&&<button aria-pressed={!placeView&&target==='next'} onClick={()=>chooseTarget('next')}>Next objective</button>}{destination&&<button aria-pressed={placeView} onClick={()=>chooseTarget('place',destination)}>Place destination</button>}</div>}
  {origin&&!route&&endPoint&&<small>{Math.round(new LngLat(...origin.point).distanceTo(new LngLat(endPoint[0],endPoint[1]))).toLocaleString()} m direct distance</small>}</>}/>}{loaded>0&&map.current&&props.labels&&props.spots.filter(s=>s.point).map(s=><BeaconMarker key={s.id} map={map.current!} task={s} tracked={s.id===props.tracked} open={openObjective}/>)}{loaded>0&&map.current&&places.filter(p=>p.id===props.poi||!p.links.length||props.spots.some(t=>p.links.includes(t.key||''))).map(p=><PlaceBadge key={p.id} map={map.current!} place={p} shared={props.labels&&props.spots.some(t=>t.point&&p.links.includes(t.key||''))} tracked={props.poi===p.id} ping={ping?.id===p.id} open={inspectPlace}/>)}
  {viewPlace&&<section className="geoFloating placeCard"><button className="closeCard" onClick={()=>setPlace(null)}>Close</button><small>POINT OF INTEREST</small><h3>{viewPlace.name}</h3><p>{viewPlace.precision}</p>{viewPlace.note&&<p>{viewPlace.note}</p>}{origin&&origin.id!==viewPlace.id&&<button onClick={()=>chooseTarget('place',viewPlace)}>Route here</button>} <button onClick={()=>{props.trackPlace(props.poi===viewPlace.id?null:viewPlace.id);setTarget('objective');setManual('')}}>{props.poi===viewPlace.id?'Untrack place':'Track place'}</button> <button onClick={()=>{setPing({id:viewPlace.id});map.current?.easeTo({center:viewPlace.point,duration:250})}}>Ping place</button>{ping?.id===viewPlace.id&&<small role="status">Pinging place</small>}<h4>Linked objectives in this branch</h4>{props.spots.filter(t=>viewPlace.links.includes(t.key||'')).map(t=><button className="directoryItem" key={t.id} onClick={()=>openObjective(t.id)}>{t.title}</button>)}{!props.spots.some(t=>viewPlace.links.includes(t.key||''))&&<p>No linked objective</p>}</section>}

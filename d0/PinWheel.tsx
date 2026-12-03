@@ -15,7 +15,8 @@ export function PinWheel({branches,activeBranch,manage,tasks,target,close,act}:P
  function selectTask(id:number){setTaskId(id);const t=tasks.find(t=>t.id===id);setTitle(t?.title||'');setTaskNote(t?.note||'')}
  const selected=tasks.find(t=>t.id===taskId)
  const panel=useRef<HTMLDivElement>(null)
- const actions=['Mark','Route to','Track','Ping']
+ const isObjective=target.objective!=null
+ const actions=isObjective?['Edit','Move pin','Delete']:['Mark','Route to','Track','Ping']
  const menus=[[...['Task objective','Place of interest'],...(target.saved||target.objective?['Manage']:[])],['Walk','Transit','Car'],target.objective!=null?['Objective','Use as origin']:['Use as origin','Name & track'],['Single pulse','Double pulse']]
  const size=Math.min(360,window.innerWidth-8,window.innerHeight-8)
  useEffect(()=>{const prev=document.activeElement as HTMLElement
@@ -34,7 +35,17 @@ export function PinWheel({branches,activeBranch,manage,tasks,target,close,act}:P
  return createPortal(<div className="wheelBackdrop" onPointerDown={e=>{if(e.target===e.currentTarget)close()}} onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{
  if(e.key==='Escape'){e.preventDefault();if(naming)N('');else if(branch>=0){B(-1);panel.current?.querySelector<SVGElement>('g[role=button]')?.focus()}else close()}
  }}><div className="pinWheel" role="dialog" aria-label="Map actions" ref={panel} style={{width:size,height:size,left:Math.max(4,Math.min(innerWidth-size-4,target.x-size/2)),top:Math.max(4,Math.min(innerHeight-size-4,target.y-size/2))}}>
- {['Manage','Create task','Update objective','Delete objective','Remove objective pin','Remove place pin'].includes(naming)?<form onSubmit={e=>{
+ {naming==='Task objective'||naming==='Create task'?<form className="taskLocationForm" onSubmit={e=>{
+ e.preventDefault()
+ if(naming==='Create task'){if(title.trim())manage('Create task',0,title.trim(),taskNote.trim(),branchName)}
+ else if(taskId)act('Task objective',target.place.name,target.place.note,taskId)
+ }}>
+ <header><h3>Task objective</h3><button type="button" aria-label="Close task dialog" onClick={close}>×</button></header>
+ <div className="locationSummary"><b>{target.place.name}</b><small>{target.place.point[1].toFixed(5)}, {target.place.point[0].toFixed(5)}</small></div>
+ <div role="group" aria-label="Task source" className="taskSource"><button type="button" aria-pressed={naming==='Task objective'} onClick={()=>N('Task objective')}>Use existing</button><button type="button" aria-pressed={naming==='Create task'} onClick={()=>N('Create task')}>Create new task</button></div>
+ {naming==='Create task'?<><label>Task title<input autoFocus required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></label><label>Branch<select value={branchName} onChange={e=>setBranchName(e.target.value)}>{branches.map(b=><option key={b}>{b}</option>)}</select></label><label>Note (optional)<textarea maxLength={2000} value={taskNote} onChange={e=>setTaskNote(e.target.value)}/></label></>:<label>Existing task<select autoFocus required value={taskId||''} onChange={e=>setTaskId(Number(e.target.value))}><option value="">Choose task</option>{tasks.map(t=><option key={t.id} value={t.id}>{t.mission} · {t.title}</option>)}</select></label>}
+ <footer><button type="button" onClick={close}>Cancel</button><button className="commitAction" disabled={naming==='Create task'?!title.trim():!taskId} type="submit">{naming==='Create task'?'Create task':'Set objective location'}</button></footer>
+ </form>:['Manage','Update objective','Delete objective','Remove objective pin','Remove place pin'].includes(naming)?<form onSubmit={e=>{
  e.preventDefault();if(naming==='Manage')return
  if((naming==='Create task'||naming==='Update objective')&&!title.trim())return
  manage(naming,taskId,title.trim(),taskNote.trim(),branchName)
@@ -43,8 +54,12 @@ export function PinWheel({branches,activeBranch,manage,tasks,target,close,act}:P
  <>{naming==='Create task'||naming==='Update objective'?<><label>Task title<input autoFocus required maxLength={100} value={title} onChange={e=>setTitle(e.target.value)}/></label>{naming==='Create task'&&<label>Branch<select value={branchName} onChange={e=>setBranchName(e.target.value)}>{branches.map(b=><option key={b}>{b}</option>)}</select></label>}<label>Task note<textarea maxLength={2000} value={taskNote} onChange={e=>setTaskNote(e.target.value)}/></label></>:
  <p>{naming==='Delete objective'?'Delete “'+selected?.title+'” from the board, map and dependency graph, including its prerequisite links?':naming==='Remove objective pin'?'Clear the location of “'+selected?.title+'” and keep the task on the board?':'Remove this place pin from your atlas? Linked objectives keep their own waypoint coordinates.'}</p>}
  <button type="submit">{naming==='Update objective'?'Save changes':naming}</button></>}
- <button type="button" onClick={()=>N(naming==='Create task'?'Task objective':naming==='Manage'?'':'Manage')}>Back</button></form>:naming?<form onSubmit={e=>{e.preventDefault();if(naming==='Task objective'?taskId:name.trim())act(naming,name.trim()||target.place.name,note.trim(),taskId)}}><h3>{naming}</h3><small>{target.place.precision} · {target.place.point[1].toFixed(5)}, {target.place.point[0].toFixed(5)}</small>{naming==='Task objective'?<><button type="button" onClick={()=>{setTitle('');setTaskNote('');N('Create task')}}>Create new task</button><label>Existing task<select required autoFocus value={taskId||''} onChange={e=>setTaskId(Number(e.target.value))}><option value="">Choose task</option>{tasks.map(t=><option key={t.id} value={t.id}>{t.mission} · {t.title}</option>)}</select></label></>:<><label>Place name<input maxLength={64} autoFocus required value={name} onChange={e=>S(e.target.value)}/></label><label>Place note<textarea maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/></label></>}<button type="submit">{naming==='Name & track'?'Save & track':naming==='Task objective'?'Set objective location':'Save place'}</button> <button type="button" onClick={()=>N('')}>Back</button></form>:<svg viewBox="0 0 360 360">
- {actions.map((label,i)=>slice(label,i,47,103,-134+i*90,-46+i*90,()=>B(i===branch?-1:i),branch===i))}
+ <button type="button" onClick={()=>N(isObjective||naming==='Manage'?'':'Manage')}>Back</button></form>:naming?<form onSubmit={e=>{e.preventDefault();if(naming==='Task objective'?taskId:name.trim())act(naming,name.trim()||target.place.name,note.trim(),taskId)}}><h3>{naming}</h3><small>{target.place.precision} · {target.place.point[1].toFixed(5)}, {target.place.point[0].toFixed(5)}</small><label>Place name<input maxLength={64} autoFocus required value={name} onChange={e=>S(e.target.value)}/></label><label>Place note<textarea maxLength={2000} value={note} onChange={e=>setNote(e.target.value)}/></label><button type="submit">{naming==='Name & track'?'Save & track':naming==='Task objective'?'Set objective location':'Save place'}</button> <button type="button" onClick={()=>N('')}>Back</button></form>:<svg viewBox="0 0 360 360">
+ {isObjective?actions.map((label,i)=>slice(label,i,47,108,-149+i*120,-31+i*120,()=>{
+ selectTask(target.objective!)
+ if(label==='Move pin')act(label)
+ else N(label==='Edit'?'Update objective':'Delete objective')
+ })):actions.map((label,i)=>slice(label,i,47,103,-134+i*90,-46+i*90,()=>B(i===branch?-1:i),branch===i))}
  <circle cx="180" cy="180" r="45"/><text x="180" y="173" textAnchor="middle">{target.objective?'Objective':target.saved?'Place':'Dropped pin'}</text><text x="180" y="192" textAnchor="middle">{(target.objectiveName||target.place.name).slice(0,14)}</text>
  {branch>=0&&menus[branch].map((label,i,arr)=>{const angle=-139+90*branch,span=98/arr.length;return slice(label,i,108,174,angle+i*span+1,angle+(i+1)*span-1,()=>choose(label))})}
  </svg>}</div></div>,document.body)
