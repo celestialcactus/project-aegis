@@ -59,7 +59,7 @@ Global coverage iteration: OpenFreeMap TileJSON supplies one worldwide source on
 
 Browser test (node global-test.mjs with preview-global.py running): Greenwich, Amsterdam and New York returned zero rendered volumes at zoom 12 and 15; at zoom 16 the checks returned 68, 201 and 860 positive-height rendered feature hits respectively. The source switch to the bundled London extract also passed. Counts are viewport-dependent. No device GPU benchmark or universal height-coverage claim.
 
-UK travel exploration · integrated the D0 vector atlas with six historical itinerary branches. Production build and Edge travel checks passed. See ADR-001.md.
+UK travel exploration · integrated the D0 vector atlas with six historical itinerary branches. Production build and Edge travel checks passed. See [ADR-001](docs/decisions/ADR-001.md).
 Project scope labels · npm.cmd --prefix d0 run build passed. The initial local Edge walkthrough reproduced a missed click on the UK badge at world zoom with Tower Bridge tracked. After assigning the country marker its own stacking priority, node smoke.cjs passed, including pointer clicks on the badge, its project menu and the Indonesia objective list.
 Tracked marker collision · The offline build and node smoke.cjs passed. With Tower Bridge tracked at world zoom, the test checks the screen rectangles of both the UK badge and its expanded menu against the waypoint icon and title before clicking through to the project.
 World-zoom decluttering · The offline build and local Edge walkthrough passed. The world-scale assertion checks all waypoint and POI glyphs for empty render bounds and confirms Tower Bridge is listed on the UK badge and in its menu. The local fixture screenshot is previews/uk-country-tracked.png.
@@ -83,7 +83,7 @@ Integrated the Princeton approval review, approved corpus inspector, shared task
 
 ## 2026-12-04 · Map intelligence and Princeton approval paused
 
-Work remains uncommitted on `codex/map-intelligence`. The operator wants to fix other components before checkpointing. Resume this component when requested. [ADR-004](ADR-004.md) contains the design rationale and proposed agent architecture.
+Work remains uncommitted on `codex/map-intelligence`. The operator wants to fix other components before checkpointing. Resume this component when requested. [ADR-004](docs/decisions/ADR-004.md) contains the design rationale and proposed agent architecture.
 
 **Implemented in D0.** The scoped feed sits beneath the existing atlas. Country badges separate objectives, urgent events and review events. The three university reports have public campus geotags, source attribution and links to the U.S. skilled-worker pathway. The Princeton review explains a possible pathway interruption and previews each change. Approval saves one browser-local event revision with a task link, an optional pathway watch and an optional Discussion receipt. The feed and shared task card open the same record. Collection and agent inference remain simulated.
 
@@ -98,3 +98,9 @@ Work remains uncommitted on `codex/map-intelligence`. The operator wants to fix 
 - What should generalize beyond the Princeton fixture before choosing collection cadence, source providers or a persistent backend?
 Atlas layout and mission filtering: rebuilt index.html and checked the integrated app in Edge at 1600×1000, 1024×768 and 390×844. Measured the objective panel against the feed, heading, layers button, map controls and attribution with event details open and the feed collapsed. Selecting the Indonesia marriage mission kept the atlas visible with one country badge and two objectives; selecting US employer sponsorship showed four events.
 Pre-checkpoint fix: removed the nested Objectives directory scrollbar. The standalone build passed, and Edge verified exactly one working scroll container in the panel at 1600×900 and 390×844.
+
+## Workspace cleanup on develop baseline b3e33f6
+
+Grouped the active React source under d0/src and moved architecture decision records into docs/decisions. Extracted workspace navigation, mission scope and their presentation controls. Kept the replay schema, IndexedDB stores, existing map hash and root offline demo. The README gives development, build and browser-test commands. The active npm test command covers workspace navigation and task cards; the earlier design-study suite remains available as test:legacy.
+
+Validation used Node 22.19.0 and local Edge. The TypeScript/Vite/standalone build passed. The workspace regression passed on the offline file with HTTP requests blocked and on a loopback Vite server. The existing task-card regression passed. The historical walkthroughs and live cloud integrations were outside this pass.

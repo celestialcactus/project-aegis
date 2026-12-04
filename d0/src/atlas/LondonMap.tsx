@@ -1,4 +1,4 @@
-import {GeographicEvent,type AtlasEvent} from './AtlasEvents'
+import {GeographicEvent,type AtlasEvent} from '../intelligence/AtlasEvents'
 import {CountryMarkers} from './CountryMarkers'
 import {PinWheel,type WheelTarget} from './PinWheel'
 import {pinRoute} from './pinRoute'
@@ -9,10 +9,10 @@ import {photoStops,type WaypointRecord} from './WaypointCard'
 import {forwardRef,useEffect,useImperativeHandle,useRef,useState} from 'react'
 import {Map as GLMap,LngLat,addProtocol,setWorkerUrl,type StyleSpecification,type LayerSpecification,type SourceSpecification,type GeoJSONSource} from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import worker from './node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs?raw'
-import packed from './vector-pack.json'
-import glyphs from './vector-glyphs.json'
-import type {Spot} from './district'
+import worker from '../../node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs?raw'
+import packed from '../../vector-pack.json'
+import glyphs from '../../vector-glyphs.json'
+import type {Spot} from '../../district'
 
 const tiles:Record<string,string>=packed
 const fonts:Record<string,string>=glyphs

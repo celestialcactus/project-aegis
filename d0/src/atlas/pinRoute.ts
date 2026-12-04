@@ -1,4 +1,4 @@
-import network from './pin-network.json'
+import network from '../../pin-network.json'
 import type {Mode,Route} from './RouteTracker'
 const cache=new Map<string,Route|undefined>()
 const meters=(x:number,y:number)=>Math.hypot(x*.0693,y*.1112)

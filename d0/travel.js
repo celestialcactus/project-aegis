@@ -71,7 +71,7 @@ function travelControls(jsx, task, tasks, update, departure, setDeparture) {
   el('label',{},'Depart · GMT ',el('input',{type:'time',value:departure,max:'17:00',onChange:e=>{
    if(e.target.value && e.target.validity.valid)setDeparture(e.target.value);
   }})),el('p',{},'Return by 17:00 GMT. Travel and dwell durations unknown.')),
-  el('dl',{},...fields.flatMap(([k,v])=>[el('dt',{key:k},k),el('dd',{key:k+'v'},v)])),
+  el('dl',{},...fields.flatMap(([k,v])=>[jsx('dt',{children:k},k),jsx('dd',{children:v},k+'v')])),
   ['candidate','optional','alternative'].includes(task.kind)&&el('button',{onClick:setChoice},task.choice==='Included'?'Drop from plan':'Include in plan'));
 }
 function travelPosition(task,visible,depth){

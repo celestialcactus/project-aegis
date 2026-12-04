@@ -1,8 +1,8 @@
-import poiCatalogue from './poi-routes.json'
+import poiCatalogue from '../../poi-routes.json'
 import {useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Map as GLMap, Marker,LngLatBounds} from 'maplibre-gl'
-import catalogue from './photo-routes.json'
+import catalogue from '../../photo-routes.json'
 import type {WaypointRecord} from './WaypointCard'
 
 export type Mode='Walk'|'Transit'|'Car'

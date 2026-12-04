@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Marker,type Map as GLMap} from 'maplibre-gl'
-import {UK,reunion} from './projects.js'
-import landmarks from './photo-landmarks.json'
+import {UK,reunion} from '../../projects.js'
+import landmarks from '../../photo-landmarks.json'
 
 type Source={by:string;date:string;claim:string;url?:string;label:string}
 type EventTag={label:string;kind:'campus'|'landmark';point:[number,number]}

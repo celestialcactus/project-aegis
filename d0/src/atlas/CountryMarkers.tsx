@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Marker,type Map as GLMap} from 'maplibre-gl'
-import {EventIcon,type AtlasEvent} from './AtlasEvents'
-import {projectCountries} from './projects.js'
+import {EventIcon,type AtlasEvent} from '../intelligence/AtlasEvents'
+import {projectCountries} from '../../projects.js'
 import type {WaypointRecord} from './WaypointCard'
 
 // Cartographic label anchors are display-only. Objective geometry stays empty.

@@ -1,6 +1,6 @@
-import type {Approval} from './PrincetonReview'
-import './priority-flag.js'
-import {pathways} from './projects.js'
+import type {Approval} from '../intelligence/PrincetonReview'
+import '../../priority-flag.js'
+import {pathways} from '../../projects.js'
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 
 type Sub={id:string;title:string;done:boolean;owner:string;priority:string}

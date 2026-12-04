@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Marker,type Map as GLMap} from 'maplibre-gl'
-import {travelTasks} from './travel.js'
+import {travelTasks} from '../../travel.js'
 
 export type Place={project?:string;mission?:string;id:string;name:string;point:[number,number];precision:string;note?:string;links:string[]}
 export const places:Place[]=[

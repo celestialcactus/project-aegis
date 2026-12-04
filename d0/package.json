@@ -4,9 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node studio-test.mjs && node verify.mjs && node casebook-test.mjs",
+    "test": "npm run test:workspace && cd .. && node task-card-test.cjs",
     "dev": "vite",
-    "build": "tsc && vite build && node offline.mjs"
+    "build": "tsc && vite build && node offline.mjs",
+    "test:workspace": "node tests/workspace.mjs",
+    "test:legacy": "node studio-test.mjs && node verify.mjs && node casebook-test.mjs"
   },
   "keywords": [],
   "author": "",

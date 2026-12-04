@@ -14,8 +14,8 @@ Use a minimized synthetic mission casebook as the default D0 entry point. Keep t
 
 Start at local district scale to make 3D interaction apparent. Use a rotatable globe for jurisdiction context. Treat Done as the terminal state for prerequisite evaluation and all other board states, including custom states, as nonterminal. Keep these choices reviewable at D1.
 
-The UK travel branch uses the private offline MapLibre configuration from 3ba7de4. See ADR-001.md.
-D0 project scope is an explicit list of countries. The shared atlas badge links to each applicable project and lists the current filter's country-wide objectives. See ADR-002.md.
+The UK travel branch uses the private offline MapLibre configuration from 3ba7de4. See [ADR-001](docs/decisions/ADR-001.md).
+D0 project scope is an explicit list of countries. The shared atlas badge links to each applicable project and lists the current filter's country-wide objectives. See [ADR-002](docs/decisions/ADR-002.md).
 Tracked waypoint clearance uses the rendered icon and title bounds. Move the country label horizontally before paint as the camera changes; stacking alone can still obscure the waypoint.
 Use country-level detail below zoom 5. Show the tracked mapped objective by name inside its country badge and reserve local pin symbols for closer zoom.
 Country badge totals count distinct missions and individual objectives assigned to the country across the active project. Mission and pathway filters affect the directory, while the badge retains the project totals and tracked objective name.
@@ -32,3 +32,7 @@ Design proposal for operator review: retain the canonical event in the corpus, a
 Princeton approval mockup: propose pathway disruption as a distinct monitorable risk with unknown likelihood. Link the event to existing work and let the operator accept the new watch separately.
 Approved Princeton context is one browser-local versioned record. The event feed and shared task card read that record; the optional Discussion receipt links back to its provenance.
 The mission selector filters the active workspace in place. Country badges and places on the atlas follow the selected mission. The map and its overlays occupy the area above the events dock.
+
+## Workspace organization and stack review
+
+Workspace navigation owns explicit view transitions. Mission scope owns selection and visibility across the atlas, board and event feed. The D0 package and offline artifact retain their existing entry points. [ADR-005](docs/decisions/ADR-005.md) records the integration triggers for routing, remote state, shared contracts and agent workers.
