@@ -14,7 +14,12 @@ function marriageTasks(afterId){
  }));
 }
 function withCountryScenario(saved){
- if(saved.projectsVersion===1||!Array.isArray(saved.tasks))return saved;
+ if(saved.projectsVersion===2||!Array.isArray(saved.tasks))return saved;
+ if(saved.projectsVersion===1){
+  const start=Math.max(0,...saved.tasks.map(t=>t.id));
+  const added=researchTasks(start).filter(t=>t.mission==='US employer sponsorship'&&!saved.tasks.some(old=>old.key===t.key));
+  return {...saved,tasks:[...saved.tasks,...added]};
+ }
  const tasks=[...saved.tasks];
  if(!saved.countryScenario)tasks.push(...marriageTasks(Math.max(0,...tasks.map(t=>t.id))));
  tasks.push(...researchTasks(Math.max(0,...tasks.map(t=>t.id))));

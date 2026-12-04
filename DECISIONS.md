@@ -20,3 +20,15 @@ Tracked waypoint clearance uses the rendered icon and title bounds. Move the cou
 Use country-level detail below zoom 5. Show the tracked mapped objective by name inside its country badge and reserve local pin symbols for closer zoom.
 Country badge totals count distinct missions and individual objectives assigned to the country across the active project. Mission and pathway filters affect the directory, while the badge retains the project totals and tracked objective name.
 ADR-003 adopts one editable objective card for board and atlas entry points. Task relations, prerequisite edges and local attachment content have separate representations.
+
+## Map intelligence design gate
+
+ADR-004 proposes jurisdiction and public-place coverage, mission-specific relevance and operator-reviewed updates. The static review boards are in previews/map-intelligence-review.html. The operator requested approval before implementation. No feature implementation is authorized by this record.
+D0 review revision: put the events feed below the existing atlas and reserve the right rail for objectives. Use a red flame for urgent events and a blue circled information mark for ordinary review. ADR-004 records the proposed behavior and historical source attribution.
+D0 integration: render the scoped feed in the existing Studio atlas dock. Use the country marker for jurisdiction-level reports and an independent landmark symbol for the fixed Tower Bridge advisory. The operator authorized this interactive integration.
+Use approximate public university campus coordinates for academic affiliation tags. Keep the reported incident location and case details in attributed evidence.
+Country badge menus open by subject. The country heading opens objectives and project navigation. Each event count opens its own severity-filtered list.
+Design proposal for operator review: retain the canonical event in the corpus, attach mission-specific applicability through a typed task link, and optionally project an approval receipt into Discussion.
+Princeton approval mockup: propose pathway disruption as a distinct monitorable risk with unknown likelihood. Link the event to existing work and let the operator accept the new watch separately.
+Approved Princeton context is one browser-local versioned record. The event feed and shared task card read that record; the optional Discussion receipt links back to its provenance.
+The mission selector filters the active workspace in place. Country badges and places on the atlas follow the selected mission. The map and its overlays occupy the area above the events dock.

@@ -67,3 +67,34 @@ Country badge totals · The offline build and local browser walkthrough passed. 
 Integrated objective card · npm.cmd --prefix d0 run build and node task-card-test.cjs passed. Verified atlas-to-board identity, persistence after reload, local file attachment, related document, dependency cycle rejection and mission navigation.
 Live card layout parity · restored the approved property grid, subtask columns, linked material control and discussion layout. Built offline and captured the integrated Tower Bridge card during the passing task-card-test.cjs run.
 Sequence displays unresolved prerequisite arrows in red and satisfied arrows in teal. The build and Edge integration test verified the blocking edge and its keyboard focus explanation.
+
+## Map intelligence review
+
+Created codex/map-intelligence from develop. Prepared three static design boards and proposed ADR-004. Removed the preliminary component and restored the bundled application and stylesheet after the operator requested the design gate. Live collection and review behavior remain proposed.
+Headless Edge rendered all three boards at 390, 1920 and 2560 CSS pixels without horizontal page overflow. Captured previews/map-intelligence-atlas.png. Git verified the feature branch and develop shared a starting commit. No application behavior is under test in this review.
+Revised the static boards against Studio, CountryMarkers, NewsFeed and ADR-003. Checked public news and institutional or counsel sources for each historical entry. Edge verified below-map feed placement, internal links and page width at 390, 1920 and 2560 pixels. Refreshed and visually inspected the atlas screenshot. Design approval remains pending.
+Integrated the approved D0 feed into the existing atlas and rebuilt the root index.html with npm.cmd --prefix d0 run build. Headless Edge passed the country badges and POI event, feed selection, source links, pathway, shared card, discreet mode and 390px layout checks. Captured previews/integrated-map-intelligence.png from the actual app. node task-card-test.cjs passed. node smoke.cjs stopped at line 64 expecting the older .objective-popup h3 after a waypoint click. The shared task dialog opened with Tower Bridge, consistent with ADR-003. The remaining legacy smoke steps were not verified in that run.
+University geotags: verified the supplied WHYY article, rebuilt index.html and tested all three campus markers against their feed entries in Edge. The Princeton entry links the release order report and earlier adviser-sourced account. Captured previews/university-event-geotags.png.
+Split badge menus in the integrated D0 atlas. The build passed. Edge verified US objectives, one urgent event, three review events, Escape returning focus from a list item, and opening the Princeton story.
+Badge dropdown scrolling: rebuilt the standalone atlas and verified in Edge that wheel input scrolls the US event list in both directions, keeps zoom stable at both list boundaries, and zooms again over the map.
+Created a standalone Princeton approval mockup using the existing atlas screenshot and captured shared task-card markup. Edge verified simulated approval with and without a Discussion receipt, the task link back to the review and the mobile page width. No live approval, agent execution or corpus writes were implemented.
+Reframed the standalone Princeton approval study around goal relevance and gap discovery. Refreshed the review screenshot and verified all four combinations of pathway watch and Discussion receipt in Edge. The main app and production agents were outside this mockup iteration.
+Integrated the Princeton approval review, approved corpus inspector, shared task-card event link, optional watch and operator Discussion receipt. npm.cmd --prefix d0 run build passed. Edge verified cancellation, all four optional combinations, card-to-record navigation, source references and persistence after reload. Captured previews/integrated-princeton-review.png.
+
+## 2026-12-04 · Map intelligence and Princeton approval paused
+
+Work remains uncommitted on `codex/map-intelligence`. The operator wants to fix other components before checkpointing. Resume this component when requested. [ADR-004](ADR-004.md) contains the design rationale and proposed agent architecture.
+
+**Implemented in D0.** The scoped feed sits beneath the existing atlas. Country badges separate objectives, urgent events and review events. The three university reports have public campus geotags, source attribution and links to the U.S. skilled-worker pathway. The Princeton review explains a possible pathway interruption and previews each change. Approval saves one browser-local event revision with a task link, an optional pathway watch and an optional Discussion receipt. The feed and shared task card open the same record. Collection and agent inference remain simulated.
+
+**Verification to carry forward.** The build and focused Edge approval checks passed, including cancellation, all four watch/receipt choices, task-card navigation and reload persistence. Earlier badge and map checks covered scroll containment and campus selection. The legacy smoke run stopped at `smoke.cjs:64` on its old waypoint-popup selector. The rest of that run remains unverified.
+
+**Open questions for a later iteration**
+
+- What evidence and authorized project context should an agent show when it infers pathway relevance or identifies a blind spot? When should it suggest updating an existing watch instead of creating one?
+- Where should an operator review active pathway watches, and how should later evidence change urgency, prompt review or retire a watch?
+- How should corrections, rejection, deferral and rollback work after the first approval? How should a task link and its Discussion receipt expose the original and superseding revisions?
+- Which approved claims, relations and comments belong in an agent’s context package for a given question? How should access, provenance and uncertainty travel with it across projects?
+- What should generalize beyond the Princeton fixture before choosing collection cadence, source providers or a persistent backend?
+Atlas layout and mission filtering: rebuilt index.html and checked the integrated app in Edge at 1600×1000, 1024×768 and 390×844. Measured the objective panel against the feed, heading, layers button, map controls and attribution with event details open and the feed collapsed. Selecting the Indonesia marriage mission kept the atlas visible with one country badge and two objectives; selecting US employer sponsorship showed four events.
+Pre-checkpoint fix: removed the nested Objectives directory scrollbar. The standalone build passed, and Edge verified exactly one working scroll container in the panel at 1600×900 and 390×844.

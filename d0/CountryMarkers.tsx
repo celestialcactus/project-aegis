@@ -1,14 +1,15 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Marker,type Map as GLMap} from 'maplibre-gl'
+import {EventIcon,type AtlasEvent} from './AtlasEvents'
 import {projectCountries} from './projects.js'
 import type {WaypointRecord} from './WaypointCard'
 
 // Cartographic label anchors are display-only. Objective geometry stays empty.
 const anchors:Record<string,[number,number]>={Indonesia:[117,-2],UK:[-3,55],US:[-100,39]}
 type CountryTask=WaypointRecord & {city?:string}
-type MarkerProps={tracked?:CountryTask;map:GLMap;project:string;tasks:WaypointRecord[];open:(id:number)=>void;openProject:(name:string)=>void}
-export function CountryMarkers({map,project,tasks,open,openProject,tracked,allTasks}:MarkerProps & {allTasks:CountryTask[]}){
+type MarkerProps={labels:boolean;events:AtlasEvent[];chooseEvent:(e:AtlasEvent)=>void;tracked?:CountryTask;map:GLMap;project:string;tasks:WaypointRecord[];open:(id:number)=>void;openProject:(name:string)=>void}
+export function CountryMarkers({map,project,tasks,open,openProject,tracked,allTasks,events,chooseEvent,labels,missionFiltered}:MarkerProps & {allTasks:CountryTask[];missionFiltered:boolean}){
  const groups=new Map<string,WaypointRecord[]>()
  for(const task of tasks){
   if(task.point||!task.country||!anchors[task.country])continue
@@ -17,18 +18,28 @@ export function CountryMarkers({map,project,tasks,open,openProject,tracked,allTa
   else groups.set(task.country,[task])
  }
  const countries=projectCountries[project]||[]
- for(const country of countries)if(!groups.has(country)&&anchors[country])groups.set(country,[])
- return <>{Array.from(groups,([country,items])=><CountryMarker showTrackedAction={!!tracked?.point&&tasks.some(t=>t.id===tracked.id)} tracked={(tracked?.country||tracked?.city)===country?tracked:undefined} key={country} totals={allTasks.filter(t=>(t.country||t.city)===country)} map={map} project={project} openProject={openProject} inScope={countries.includes(country)} country={country} tasks={items} open={open}/>)}</>
+ const scopedTasks=missionFiltered?allTasks.filter(t=>tasks.some(s=>s.id===t.id)):allTasks
+ const shownCountries=missionFiltered?new Set([...scopedTasks.map(t=>t.country||t.city||''),...events.map(e=>e.country)]):countries
+ for(const country of shownCountries)if(!groups.has(country)&&anchors[country])groups.set(country,[])
+ return <>{Array.from(groups,([country,items])=><CountryMarker labels={labels} events={events.filter(e=>e.country===country)} chooseEvent={chooseEvent} showTrackedAction={!!tracked?.point&&tasks.some(t=>t.id===tracked.id)} tracked={(tracked?.country||tracked?.city)===country?tracked:undefined} key={country} totals={scopedTasks.filter(t=>(t.country||t.city)===country)} map={map} project={project} openProject={openProject} inScope={countries.includes(country)} country={country} tasks={items} open={open}/>)}</>
 }
-function CountryMarker({map,country,project,inScope,tasks,open,openProject,tracked,totals,showTrackedAction}:MarkerProps & {showTrackedAction:boolean;totals:CountryTask[];country:string;inScope:boolean}){
+function CountryMarker({map,country,project,inScope,tasks,open,openProject,tracked,totals,showTrackedAction,events,chooseEvent,labels}:MarkerProps & {showTrackedAction:boolean;totals:CountryTask[];country:string;inScope:boolean}){
  const [host]=useState(()=>document.createElement('div'))
- const [expanded,setExpanded]=useState(false)
+ type View='objectives'|'urgent'|'review'
+ const [view,setView]=useState<View|null>(null)
+ const trigger=useRef<HTMLButtonElement|null>(null)
+ function toggle(next:View,button:HTMLButtonElement){
+  trigger.current=button
+  setView(current=>current===next?null:next)
+ }
+ const visibleEvents=events.filter(event=>event.urgent===(view==='urgent'))
+ const expanded=view==='objectives'?labels:view!==null&&visibleEvents.length>0
  const missions=new Set(totals.map(t=>t.mission)).size
  const relatedProjects=Object.keys(projectCountries).filter(name=>name!==project&&projectCountries[name].includes(country))
  const projects=inScope?[project,...relatedProjects]:relatedProjects
  useEffect(()=>{
   const marker=new Marker({element:host,className:'countryMarkerHost'}).setLngLat(anchors[country]).addTo(map)
-  function dismiss(e:PointerEvent){if(!host.contains(e.target as Node))setExpanded(false)}
+  function dismiss(e:PointerEvent){if(!host.contains(e.target as Node))setView(null)}
   document.addEventListener('pointerdown',dismiss)
   return ()=>{marker.remove();document.removeEventListener('pointerdown',dismiss)}
  },[map,country,host])
@@ -62,9 +73,17 @@ function CountryMarker({map,country,project,inScope,tasks,open,openProject,track
   map.on('render',layout)
   return ()=>{cancelAnimationFrame(frame);map.off('render',layout)}
  },[host,map,tasks,expanded])
- return createPortal(<div className="countryMarker" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){setExpanded(false);host.querySelector('button')?.focus()}}}>
- <button className="countryLabel" data-country={country} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)} onContextMenu={e=>{e.preventDefault();setExpanded(true)}}>
+ return createPortal(<div className="countryMarker" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){setView(null);trigger.current?.focus()}}}>
+ {labels&&<button className="countryLabel" data-country={country} aria-expanded={view==='objectives'} onClick={e=>toggle('objectives',e.currentTarget)} onContextMenu={e=>{e.preventDefault();trigger.current=e.currentTarget;setView('objectives')}}>
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg>
- <span><strong>{country}</strong>{inScope&&<small>{project} · Project scope</small>}<small>{missions} {missions===1?'mission':'missions'} · {totals.length} {totals.length===1?'objective':'objectives'}</small>{tracked&&<small className="countryTrackedName">◆ {tracked.title}</small>}</span></button>
- {expanded&&<div className="countryObjectives" role="group" aria-label={country+' objectives'}>{tracked&&showTrackedAction&&<button className="countryTracked" onClick={()=>{setExpanded(false);open(tracked.id)}}>Inspect {tracked.title}</button>}{tasks.map(t=><button key={t.id} onClick={()=>{setExpanded(false);open(t.id)}}>{t.title}</button>)}{projects.map(name=><button className="countryProject" key={name} onClick={()=>{setExpanded(false);openProject(name)}}>Open {name} overview</button>)}</div>}</div>,host)
+ <span><strong>{country}</strong>{inScope&&<small>{project} · Project scope</small>}<small>{missions} {missions===1?'mission':'missions'} · {totals.length} {totals.length===1?'objective':'objectives'}</small>{tracked&&<small className="countryTrackedName">◆ {tracked.title}</small>}</span></button>}
+ {events.length>0&&<div className={'countryEventCounts '+(country==='UK'?'landmarkCount':'')}>{[true,false].map(urgent=>{const matching=events.filter(e=>e.urgent===urgent);return matching.length>0&&<button key={String(urgent)} aria-expanded={view===(urgent?'urgent':'review')} onClick={e=>toggle(urgent?'urgent':'review',e.currentTarget)}><EventIcon urgent={urgent}/> {matching.length} {urgent?'urgent':'for review'}</button>})}</div>}
+ {expanded&&<div className="countryObjectives" onWheel={e=>e.stopPropagation()} role="group" aria-label={country+' '+(view==='objectives'?'objectives':'events')}>
+  <strong className="countryMenuTitle">{view==='objectives'?'Objectives':view==='urgent'?'Events · Urgent':'Events · For review'}</strong>
+  {view==='objectives'?<>
+   {tracked&&showTrackedAction&&<button className="countryTracked" onClick={()=>{setView(null);open(tracked.id)}}>Inspect {tracked.title}</button>}
+   {tasks.map(t=><button key={t.id} onClick={()=>{setView(null);open(t.id)}}>{t.title}</button>)}
+   {projects.map(name=><button className="countryProject" key={name} onClick={()=>{setView(null);openProject(name)}}>Open {name} overview</button>)}
+  </>:visibleEvents.map(e=><button key={e.id} onClick={()=>{setView(null);chooseEvent(e)}}><EventIcon urgent={e.urgent}/> {e.title}</button>)}
+ </div>}</div>,host)
 }
