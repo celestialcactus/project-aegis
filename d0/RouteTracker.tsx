@@ -37,7 +37,7 @@ export function BeaconMarker({map,task,tracked,open}:{map:GLMap;task:WaypointRec
   button.className='waypointBeacon '+(tracked?'tracked':task.choice==='Dropped'?'dropped':'normal')
   button.setAttribute('aria-label','Inspect '+(tracked?'tracked objective ':'objective ')+task.title)
   button.dataset.objective=String(task.id);button.title=task.title;button.onclick=e=>{e.stopPropagation();open(task.id)}
-  const root=createRoot(button);root.render(tracked?<Beacon/>:<NormalWaypoint/>)
+  const root=createRoot(button);root.render(tracked?<><Beacon/><span className="trackedMapName">{task.title}</span></>:<NormalWaypoint/>)
   const marker=new Marker({element:button,anchor:'bottom'}).setLngLat([task.point[0],task.point[1]]).addTo(map)
   return ()=>{marker.remove();queueMicrotask(()=>root.unmount())}
  },[map,task.id,task.point,task.title,task.choice,tracked,open])

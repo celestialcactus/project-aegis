@@ -38,7 +38,7 @@ function resourceRequest(url:string){
  return {url:relay&&url.startsWith('https://tiles.openfreemap.org/')?provider+url.slice('https://tiles.openfreemap.org'.length):url}
 }
 function style(online:boolean):StyleSpecification{
- const sources:Record<string,SourceSpecification>={tasks:{type:'geojson',data:empty},selection:{type:'geojson',data:empty}}
+ const sources:Record<string,SourceSpecification>={selection:{type:'geojson',data:empty}}
  const layers:LayerSpecification[]=[{id:'ground',type:'background',paint:{'background-color':'#324650'}}]
  for(const z of online?[14]:levels){
   const source='area'+z
@@ -69,7 +69,6 @@ function style(online:boolean):StyleSpecification{
  }
  sources.plan={type:'geojson',data:empty};layers.push({id:'planned-order',type:'line',source:'plan',paint:{'line-color':['match',['get','type'],'Car','#f1bb79','Transit','#baaae6','#82e4cc'],'line-width':4.5,'line-opacity':0.95}});
  layers.push({id:'selected-building',minzoom:14,type:'line',source:'selection',paint:{'line-color':'#f5c875','line-width':3}})
- layers.push({id:'tracked-waypoint',type:'symbol',source:'tasks',filter:['==',['get','tracked'],true],layout:{'text-field':['concat','◆  ',['get','title']],'text-font':['Noto Sans Regular'],'text-size':14,'text-offset':[0,-1.4],'text-allow-overlap':true},paint:{'text-color':'#ffe0a4','text-halo-color':'#152831','text-halo-width':2}})
  return {version:8,glyphs:online?provider+'/fonts/{fontstack}/{range}.pbf':'aegis://font/{fontstack}/{range}.pbf',sources,layers}
 }
 export type MapActions={inspect:(id:number)=>void;place:(id:string)=>void;focus:(local:boolean)=>void}
@@ -251,8 +250,6 @@ export const LondonMap=forwardRef<MapActions,Props>(function LondonMap(props,ref
   for(const z of (props.online?[14]:levels))gl.setLayoutProperty('roads'+z,'visibility',props.roads?'visible':'none')
 
   gl.getSource<GeoJSONSource>('plan')?.setData({type:'FeatureCollection',features:(route?.legs||[]).map((coordinates,i)=>({type:'Feature',properties:{type:activeMode==='Transit'&&(route?.railFirst?i!==0:i!==1)?'Walk':activeMode},geometry:{type:'LineString',coordinates}}))})
-  gl.setLayoutProperty('tracked-waypoint','visibility',props.labels?'visible':'none')
-  gl.getSource<GeoJSONSource>('tasks')?.setData({type:'FeatureCollection',features:props.spots.flatMap(s=>s.point?[{type:'Feature' as const,properties:{task:s.id,title:s.title,tracked:s.id===props.tracked,selected:s.id===props.selected,dropped:s.choice==='Dropped'},geometry:{type:'Point' as const,coordinates:s.point}}]:[])})
  },[loaded,props.online,props.flat,props.labels,props.buildings,props.roads,props.spots,props.selected,props.tracked,activeMode,route])
  useEffect(()=>{if(loaded)map.current?.jumpTo({pitch:props.flat?0:55,bearing:props.flat?0:25})},[loaded,props.flat])
  useEffect(()=>{
