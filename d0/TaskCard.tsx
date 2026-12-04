@@ -6,7 +6,7 @@ type Sub={id:string;title:string;done:boolean;owner:string;priority:string}
 type Doc={id:string;name:string}
 export type CardFields={description?:string;priority?:string;comments?:string[];subs?:Sub[];docs?:Doc[];related?:string[]}
 type Item=CardFields&{id:number;mission:string;title:string;state:string;deps:number[];criterion:string}
-type Props={task:Item;items:Item[];project:string;states:string[];message:string;save:(id:number,p:Partial<Item>)=>void;move:(id:number,state:string)=>void;close:()=>void}
+type Props={tracked:boolean;toggleTrack:()=>void;task:Item;items:Item[];project:string;states:string[];message:string;save:(id:number,p:Partial<Item>)=>void;move:(id:number,state:string)=>void;close:()=>void}
 async function fileStore(id:string,file?:File):Promise<File>{
  const db=await new Promise<IDBDatabase>((ok,fail)=>{const req=indexedDB.open('aegis.task.files',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)})
  return new Promise((ok,fail)=>{const tx=db.transaction('files',file?'readwrite':'readonly'),store=tx.objectStore('files'),req=file?store.put(file,id):store.get(id);tx.oncomplete=()=>{db.close();ok(file||req.result)};tx.onabort=()=>{db.close();fail(tx.error)}})
@@ -30,7 +30,7 @@ function Flag({value='',change,label}:{value?:string;change:(v:string)=>void;lab
  },[label,value])
  return <span ref={host}/>
 }
-export function TaskCard({task:t,items,states,project,save,move,message,close}:Props){
+export function TaskCard({tracked,toggleTrack,task:t,items,states,project,save,move,message,close}:Props){
  const dialog=useRef<HTMLDialogElement>(null),[draft,setDraft]=useState(''),[priority,setPriority]=useState(''),[owner,setOwner]=useState('Me'),[comment,setComment]=useState(''),[mode,setMode]=useState(''),[kind,setKind]=useState('Tasks'),[query,setQuery]=useState(''),[notice,N]=useState('')
  useEffect(()=>{dialog.current?.showModal()},[])
  const subs=t.subs||[],related=t.related||[],docs=items.flatMap(i=>i.docs||[]),others=items.filter(i=>i.id!==t.id)
@@ -51,7 +51,7 @@ export function TaskCard({task:t,items,states,project,save,move,message,close}:P
  if(e.target!==e.currentTarget)return
  const r=e.currentTarget.getBoundingClientRect()
  if(e.clientX<r.left||e.clientX>=r.right||e.clientY<r.top||e.clientY>=r.bottom)close()
- }}><header><span>{project}　/　Mission: {t.mission}</span><small className="planned">✧　Task assistant · Planned</small><button onClick={close} aria-label="Close task">×</button></header><div className="sheetGrid"><section><small className="sheetEyebrow">OBJECTIVE　·　{paths.length?"RESEARCH":"MISSION"}</small><h2>{t.title}</h2><div className="sheetProps"><label>Status <select value={t.state} onChange={e=>move(t.id,e.target.value)}>{states.map(v=><option key={v}>{v}</option>)}</select></label> <label>Priority <Flag value={t.priority} change={priority=>patch({priority})} label="Task priority"/></label><div>Mission <span>{t.mission}</span></div><div>Linked pathways <span>{paths.join("　·　")||"None linked"}</span></div></div><label className="sheetDescription">Description<textarea value={t.description??t.criterion} onChange={e=>patch({description:e.target.value})}/></label>
+ }}><header><span>{project}　/　Mission: {t.mission}</span><button className="sheetTrack" aria-pressed={tracked} onClick={toggleTrack}>{tracked?"Untrack objective":"Track objective"}</button><small className="planned">✧　Task assistant · Planned</small><button onClick={close} aria-label="Close task">×</button></header><div className="sheetGrid"><section><small className="sheetEyebrow">OBJECTIVE　·　{paths.length?"RESEARCH":"MISSION"}</small><h2>{t.title}</h2><div className="sheetProps"><label>Status <select value={t.state} onChange={e=>move(t.id,e.target.value)}>{states.map(v=><option key={v}>{v}</option>)}</select></label> <label>Priority <Flag value={t.priority} change={priority=>patch({priority})} label="Task priority"/></label><div>Mission <span>{t.mission}</span></div><div>Linked pathways <span>{paths.join("　·　")||"None linked"}</span></div></div><label className="sheetDescription">Description<textarea value={t.description??t.criterion} onChange={e=>patch({description:e.target.value})}/></label>
  <h3 className="sheetSubhead">Subtasks <small>{subs.filter(s=>!s.done).length} open · {subs.filter(s=>!s.done&&s.owner==='Me').length} for me　<progress max={Math.max(1,subs.length)} value={subs.filter(s=>s.done).length}/></small></h3>
  <details><summary>Add subtask</summary><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;patch({subs:[...subs,{id:crypto.randomUUID(),title:draft.trim(),owner,priority,done:false}]});setDraft('');setPriority('');e.currentTarget.closest('details')!.open=false}}><input aria-label="Subtask name" required value={draft} onChange={e=>setDraft(e.target.value)}/><select aria-label="New subtask assignee" value={owner} onChange={e=>setOwner(e.target.value)}><option>Me</option><option>Unassigned</option></select><Flag value={priority} change={setPriority} label="New subtask priority"/><button type="button" onClick={e=>{setDraft('');setPriority('');e.currentTarget.closest('details')!.open=false}}>Cancel</button><button>Save</button></form></details>
  {subs.length>0&&<div className="subTaskRow sheetColumns"><span>Name</span><span>Assignee</span><span>Priority</span></div>}
