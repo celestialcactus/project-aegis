@@ -3,14 +3,14 @@ const {pathToFileURL}=require('node:url'),{resolve}=require('node:path'),assert=
 ;(async()=>{const b=await chromium.launch({channel:'msedge',headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-background-networking']})
 try{const p=await b.newPage({viewport:{width:1600,height:1000}});await p.goto(pathToFileURL(resolve('index.html')).href)
 await p.getByRole('button',{name:'Objective Tower Bridge',exact:true}).click()
-let d=p.locator('dialog[open]');await d.getByLabel('Task priority',{exact:true}).selectOption('P0 Urgent')
+let d=p.locator('dialog[open]');await d.getByLabel('Task priority',{exact:true}).selectOption('Urgent')
 await d.getByLabel('Task comment').fill('Local review');await d.getByText('Post comment').click()
 assert.equal(await d.locator('.sheetColumns').count(),0);await d.getByText('Add subtask',{exact:true}).click();await d.getByLabel('Subtask name').fill('Review notes');await d.getByRole('button',{name:'Save',exact:true}).click()
 assert.ok(await d.locator('.sheetColumns').isVisible());await d.getByLabel('Attach file').setInputFiles({name:'sample.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic attachment')})
 await d.getByRole('button',{name:'sample.txt'}).waitFor();if(process.env.AEGIS_CARD_PREVIEW)await d.screenshot({path:process.env.AEGIS_CARD_PREVIEW})
 await d.getByLabel('Close task').click();await p.locator('nav button').filter({hasText:'Task board'}).click();await p.locator('.tasktile').filter({hasText:'Tower Bridge'}).click()
 assert.match(await d.innerText(),/Local review/);assert.match(await d.innerText(),/Review notes/)
-await p.reload();await p.locator('.tasktile').filter({hasText:'Tower Bridge'}).click();assert.equal(await d.getByLabel('Task priority',{exact:true}).inputValue(),'P0 Urgent');await d.getByRole('button',{name:'sample.txt'}).waitFor()
+await p.reload();await p.locator('.tasktile').filter({hasText:'Tower Bridge'}).click();assert.equal(await d.getByLabel('Task priority',{exact:true}).inputValue(),'Urgent');await d.getByRole('button',{name:'sample.txt'}).waitFor()
 await d.getByText('Relate items or link a dependency').click();if(process.env.AEGIS_LINK_PREVIEW)await d.locator('.sheetLinks').screenshot({path:process.env.AEGIS_LINK_PREVIEW});await d.getByRole('button',{name:'Relate a task or doc ›'}).click();await d.getByRole('button',{name:'Docs',exact:true}).click();await d.locator('.sheetResults button').first().click();assert.match(await d.innerText(),/Related · 1/)
 await d.getByRole('button',{name:'This task is blocked by... ›',exact:true}).click();await d.getByLabel('Search items').fill('Shad Thames');await d.locator('.sheetResults button').click();assert.match(await d.innerText(),/Blocked by · Shad Thames/);
 await d.getByRole('button',{name:'This task blocks... ›',exact:true}).click();await d.getByLabel('Search items').fill('Shad Thames');await d.locator('.sheetResults button').click();assert.match(await d.innerText(),/would create a cycle/);

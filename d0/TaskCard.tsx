@@ -1,5 +1,6 @@
+import './priority-flag.js'
 import {pathways} from './projects.js'
-import {useEffect,useRef,useState,type ReactNode} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react'
 
 type Sub={id:string;title:string;done:boolean;owner:string;priority:string}
 type Doc={id:string;name:string}
@@ -10,8 +11,24 @@ async function fileStore(id:string,file?:File):Promise<File>{
  const db=await new Promise<IDBDatabase>((ok,fail)=>{const req=indexedDB.open('aegis.task.files',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)})
  return new Promise((ok,fail)=>{const tx=db.transaction('files',file?'readwrite':'readonly'),store=tx.objectStore('files'),req=file?store.put(file,id):store.get(id);tx.oncomplete=()=>{db.close();ok(file||req.result)};tx.onabort=()=>{db.close();fail(tx.error)}})
 }
+declare global {interface Window {aegisPriority:{flag:(label:string)=>HTMLSpanElement;levels:string[][]}}}
 function Flag({value='',change,label}:{value?:string;change:(v:string)=>void;label:string}){
- return <select aria-label={label} value={value} data-priority={value} onChange={e=>change(e.target.value)}>{['','P0 Urgent','P1 High','P2 Normal','P3 Low'].map(v=><option key={v} value={v}>⚑ {v||'Unset'}</option>)}</select>
+ const host=useRef<HTMLSpanElement>(null),onChange=useRef(change)
+ onChange.current=change
+ useLayoutEffect(()=>{
+  const picker=window.aegisPriority.flag(label),select=picker.querySelector('select')!
+  host.current!.replaceChildren(picker)
+  select.onchange=()=>{const i=select.selectedIndex;onChange.current(i?'P'+(i-1)+' '+select.value:'')}
+  return ()=>picker.remove()
+ },[label])
+ useLayoutEffect(()=>{
+  const select=host.current!.querySelector('select')!
+  select.value=value.replace(/^P[0-3] /,'')
+  const color=window.aegisPriority.levels[select.selectedIndex]?.[2]
+  select.parentElement!.style.color=color||''
+  select.parentElement!.dataset.empty=String(!select.value)
+ },[label,value])
+ return <span ref={host}/>
 }
 export function TaskCard({task:t,items,states,project,save,move,message,close,controls}:Props){
  const dialog=useRef<HTMLDialogElement>(null),[draft,setDraft]=useState(''),[priority,setPriority]=useState(''),[owner,setOwner]=useState('Me'),[comment,setComment]=useState(''),[mode,setMode]=useState(''),[kind,setKind]=useState('Tasks'),[query,setQuery]=useState(''),[notice,N]=useState('')
@@ -30,7 +47,7 @@ export function TaskCard({task:t,items,states,project,save,move,message,close,co
  }
  async function download(d:Doc){try{const file=await fileStore(d.id);const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{N('File unavailable in this browser.')}}
  const latest=useRef(items);latest.current=items
- return <dialog ref={dialog} className="taskSheet" aria-label={t.title} onClose={close}><header><span>{project}　/　Mission: {t.mission}</span><small className="planned">✧　Task assistant · Planned</small><button onClick={close} aria-label="Close task">×</button></header><div className="sheetGrid"><section><small className="sheetEyebrow">OBJECTIVE　·　{paths.length?"RESEARCH":"MISSION"}</small><h2>{t.title}</h2><div className="sheetProps"><label>Status <select value={t.state} onChange={e=>move(t.id,e.target.value)}>{states.map(v=><option key={v}>{v}</option>)}</select></label> <label>Priority <Flag value={t.priority} change={priority=>patch({priority})} label="Task priority"/></label><div>Mission <span>{t.mission}</span></div>{paths.length>0&&<div>Linked pathways <span>{paths.join("　·　")}</span></div>}</div><label className="sheetDescription">Description<textarea value={t.description??t.criterion} onChange={e=>patch({description:e.target.value})}/></label>
+ return <dialog ref={dialog} className="taskSheet" aria-label={t.title} onClose={close}><header><span>{project}　/　Mission: {t.mission}</span><small className="planned">✧　Task assistant · Planned</small><button onClick={close} aria-label="Close task">×</button></header><div className="sheetGrid"><section><small className="sheetEyebrow">OBJECTIVE　·　{paths.length?"RESEARCH":"MISSION"}</small><h2>{t.title}</h2><div className="sheetProps"><label>Status <select value={t.state} onChange={e=>move(t.id,e.target.value)}>{states.map(v=><option key={v}>{v}</option>)}</select></label> <label>Priority <Flag value={t.priority} change={priority=>patch({priority})} label="Task priority"/></label><div>Mission <span>{t.mission}</span></div><div>Linked pathways <span>{paths.join("　·　")||"None linked"}</span></div></div><label className="sheetDescription">Description<textarea value={t.description??t.criterion} onChange={e=>patch({description:e.target.value})}/></label>
  <h3 className="sheetSubhead">Subtasks <small>{subs.filter(s=>!s.done).length} open · {subs.filter(s=>!s.done&&s.owner==='Me').length} for me　<progress max={Math.max(1,subs.length)} value={subs.filter(s=>s.done).length}/></small></h3>
  <details><summary>Add subtask</summary><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;patch({subs:[...subs,{id:crypto.randomUUID(),title:draft.trim(),owner,priority,done:false}]});setDraft('');setPriority('');e.currentTarget.closest('details')!.open=false}}><input aria-label="Subtask name" required value={draft} onChange={e=>setDraft(e.target.value)}/><select aria-label="New subtask assignee" value={owner} onChange={e=>setOwner(e.target.value)}><option>Me</option><option>Unassigned</option></select><Flag value={priority} change={setPriority} label="New subtask priority"/><button type="button" onClick={e=>{setDraft('');setPriority('');e.currentTarget.closest('details')!.open=false}}>Cancel</button><button>Save</button></form></details>
  {subs.length>0&&<div className="subTaskRow sheetColumns"><span>Name</span><span>Assignee</span><span>Priority</span></div>}
