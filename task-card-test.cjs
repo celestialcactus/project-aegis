@@ -15,5 +15,7 @@ await d.getByText('Relate items or link a dependency').click();if(process.env.AE
 await d.getByRole('button',{name:'This task is blocked by... ›',exact:true}).click();await d.getByLabel('Search items').fill('Shad Thames');await d.locator('.sheetResults button').click();assert.match(await d.innerText(),/Blocked by · Shad Thames/);
 await d.getByRole('button',{name:'This task blocks... ›',exact:true}).click();await d.getByLabel('Search items').fill('Shad Thames');await d.locator('.sheetResults button').click();assert.match(await d.innerText(),/would create a cycle/);
 await d.getByLabel('Close task').click();await p.getByLabel('Mission',{exact:true}).selectOption('North Wales stay');assert.ok(await p.locator('.tasktile').count()>0);await p.locator('.tasktile').first().click();assert.match(await d.locator('header').innerText(),/North Wales stay/);
+await d.getByLabel('Close task').click();await p.getByLabel('Mission',{exact:true}).selectOption('Photo day');await p.locator('nav button').filter({hasText:'Sequence'}).click();
+const arrow=p.locator('.sequenceScroll g[role=img]').filter({hasText:'Tower Bridge is blocked by'}).first();await arrow.focus();assert.match(await p.locator('.edgeHint').innerText(),/Shad Thames/);assert.equal(await arrow.locator('path').last().getAttribute('stroke'),'#fa8584');
 console.log('PASS shared atlas/board card, comment, subtask, attachment, related doc and reload')
 }finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})
