@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom'
 import {Marker,type Map as GLMap} from 'maplibre-gl'
 import {travelTasks} from './travel.js'
 
-export type Place={id:string;name:string;point:[number,number];precision:string;note?:string;links:string[]}
+export type Place={project?:string;id:string;name:string;point:[number,number];precision:string;note?:string;links:string[]}
 export const places:Place[]=[
  {id:'hanger-lane',name:'Hanger Lane',point:[-.292,51.53],precision:'Area reference · hotel position unverified',links:['2-1','3-0','3-6','4-0','4-6']},
  {id:'monument',name:'The Monument',point:[-.0859,51.51],precision:'Approximate landmark location',links:[]},

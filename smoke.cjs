@@ -114,7 +114,7 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await click('Task board');
  const stateChange=value=>evaluate("(()=>{let s=document.querySelector('[aria-label=\"Task state\"]');s.value="+JSON.stringify(value)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");
  await stateChange('Done');await check("document.querySelector('aside').innerText.includes('Recorded complete')");
- const branch=async name=>{await evaluate("(()=>{let s=document.querySelector('.heading select');s.value="+JSON.stringify(name)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");await pause(120)};
+ const branch=async name=>{await evaluate("(()=>{let s=document.querySelector('[aria-label=Mission]');s.value="+JSON.stringify(name)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");await pause(120)};
  await branch('Homeward crossing');await pick('JFK → Connecticut');await stateChange('Done');
  await check("document.body?.innerText.includes('Complete required predecessors first')");
  await branch('London arrival');await pick('Middle Eastern dinner');await click('Include in plan');
@@ -189,10 +189,20 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await placeMenu();await wheelAction('Remove');await click('Cancel');
  await placeMenu();await wheelAction('Remove');await click('Remove place');
  await rpc('Page.reload',{});await check("document.querySelector('.missionDirectory') && !document.querySelector('[aria-label=\"Inspect place River viewpoint\"]') && !document.querySelector('[aria-label=\"Objective New viewpoint photo\"]')");
+ const selectFilter=async(label,value)=>{await evaluate("(()=>{const s=document.querySelector('[aria-label="+label+"]');s.value="+JSON.stringify(value)+";s.dispatchEvent(new Event('change',{bubbles:true}))})()");await pause(120)};
+ await selectFilter('Project','Reunification');await selectFilter('Pathway','US fiancé(e) · K-1');
+ await check("document.querySelector('.missionDirectory').innerText.includes('Review K-1 eligibility') && !document.querySelector('.missionDirectory').innerText.includes('Tower Bridge')");
  await branch('Marriage paths · Indonesia');await check("document.querySelector('.countryGroup')?.textContent.includes('Indonesia') && document.querySelectorAll('[data-objective]').length===0");
  await pick('Assess the annulment path');await check("document.querySelector('.objective-popup')?.innerText.includes('Indonesia · Country-wide')");
  await click('Open task');await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Assess the annulment path')");
  await click('Sequence');await check("!!document.querySelector('[aria-label=\"Select Assess the divorce path\"]')");
+ await click('Project overview');await check("document.querySelectorAll('.projectOverview button').length===4");
+ await evaluate("Array.from(document.querySelectorAll('.projectOverview button')).find(b=>b.innerText.includes('US spouse')).click()");
+ await check("document.querySelector('[aria-label=Pathway]').value==='US spouse' && Array.from(document.querySelectorAll('.tasktile')).some(b=>b.innerText.includes('Assess the annulment path'))");
+ await rpc('Page.reload',{});await check("document.querySelector('[aria-label=Project]')?.value==='Reunification' && document.querySelector('[aria-label=Pathway]').value==='US spouse'");
+ await selectFilter('Project','UK trip');await click('Project overview');await check("document.querySelectorAll('.projectOverview button').length===6");
+ await evaluate("Array.from(document.querySelectorAll('.projectOverview button')).find(b=>b.innerText.includes('Photo day')).click()");
+ await pick('Tower Bridge');await check("document.body.innerText.includes('270 minutes available') && document.body.innerText.includes('Try the south bank')");
  console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},150000);

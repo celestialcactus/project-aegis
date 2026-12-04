@@ -1,9 +1,10 @@
+import {researchTasks,marriage as marriageMission} from './projects.js'
 import photoLandmarks from './photo-landmarks.json'
 import {records,branches as travelBranches} from './records.js';
 /* Travel extension for the exported D0 React workspace. Coordinates are approximate
    public landmarks. Uncertain activities and transfers have no point geometry. */
 const travelKey = 'aegis.uk.d0.v2';
-const marriageMission='Marriage paths · Indonesia';
+
 const branches=[...travelBranches,marriageMission];
 function marriageTasks(afterId){
  return ['annulment','divorce'].map((path,i)=>({
@@ -13,8 +14,11 @@ function marriageTasks(afterId){
  }));
 }
 function withCountryScenario(saved){
- if(saved.countryScenario||!Array.isArray(saved.tasks))return saved;
- return {...saved,tasks:[...saved.tasks,...marriageTasks(Math.max(0,...saved.tasks.map(t=>t.id)))]};
+ if(saved.projectsVersion===1||!Array.isArray(saved.tasks))return saved;
+ const tasks=[...saved.tasks];
+ if(!saved.countryScenario)tasks.push(...marriageTasks(Math.max(0,...tasks.map(t=>t.id))));
+ tasks.push(...researchTasks(Math.max(0,...tasks.map(t=>t.id))));
+ return {...saved,tasks};
 }
 function readReplay() {
   try {
@@ -43,7 +47,7 @@ const itineraryTasks = records.map((r,index)=>({
  state:r.kind==='reported'?'Done':'Queued',deps:r.id==='0-2'?[2]:r.id==='5-2'?[index]:[],
  choice:['candidate','alternative'].includes(r.kind)?'Candidate':'Included'
 }));
-const travelTasks=[...itineraryTasks,...marriageTasks(itineraryTasks.length)];
+const travelTasks=[...itineraryTasks,...marriageTasks(itineraryTasks.length),...researchTasks(itineraryTasks.length+2)];
 function travelControls(jsx, task, tasks, update, departure, setDeparture) {
  const el=(type,props,...children)=>jsx(type,{...props,children:children.length===0?undefined:children.length===1?children[0]:children});
  const [h,m]=departure.split(':').map(Number);
