@@ -6,8 +6,8 @@ import type {WaypointRecord} from './WaypointCard'
 
 // Cartographic label anchors are display-only. Objective geometry stays empty.
 const anchors:Record<string,[number,number]>={Indonesia:[117,-2],UK:[-3,55],US:[-100,39]}
-type MarkerProps={map:GLMap;project:string;tasks:WaypointRecord[];open:(id:number)=>void;openProject:(name:string)=>void}
-export function CountryMarkers({map,project,tasks,open,openProject}:MarkerProps){
+type MarkerProps={tracked?:WaypointRecord & {city:string};map:GLMap;project:string;tasks:WaypointRecord[];open:(id:number)=>void;openProject:(name:string)=>void}
+export function CountryMarkers({map,project,tasks,open,openProject,tracked}:MarkerProps){
  const groups=new Map<string,WaypointRecord[]>()
  for(const task of tasks){
   if(task.point||!task.country||!anchors[task.country])continue
@@ -17,9 +17,9 @@ export function CountryMarkers({map,project,tasks,open,openProject}:MarkerProps)
  }
  const countries=projectCountries[project]||[]
  for(const country of countries)if(!groups.has(country)&&anchors[country])groups.set(country,[])
- return <>{Array.from(groups,([country,items])=><CountryMarker key={country} map={map} project={project} openProject={openProject} inScope={countries.includes(country)} country={country} tasks={items} open={open}/>)}</>
+ return <>{Array.from(groups,([country,items])=><CountryMarker tracked={(tracked?.country||tracked?.city)===country&&tracked?.point?tracked:undefined} key={country} map={map} project={project} openProject={openProject} inScope={countries.includes(country)} country={country} tasks={items} open={open}/>)}</>
 }
-function CountryMarker({map,country,project,inScope,tasks,open,openProject}:MarkerProps & {country:string;inScope:boolean}){
+function CountryMarker({map,country,project,inScope,tasks,open,openProject,tracked}:MarkerProps & {country:string;inScope:boolean}){
  const [host]=useState(()=>document.createElement('div'))
  const [expanded,setExpanded]=useState(false)
  const relatedProjects=Object.keys(projectCountries).filter(name=>name!==project&&projectCountries[name].includes(country))
@@ -36,7 +36,7 @@ function CountryMarker({map,country,project,inScope,tasks,open,openProject}:Mark
   function layout(){
    const beacon=map.getContainer().querySelector<HTMLElement>('.waypointBeacon.tracked')
    let offset=0
-   if(beacon){
+   if(beacon?.getClientRects().length){
     const pin=beacon.getBoundingClientRect()
     const name=beacon.querySelector('.trackedMapName')?.getBoundingClientRect()||pin
     const anchor=host.getBoundingClientRect()
@@ -63,6 +63,6 @@ function CountryMarker({map,country,project,inScope,tasks,open,openProject}:Mark
  return createPortal(<div className="countryMarker" onClick={e=>e.stopPropagation()} onKeyDown={e=>{if(e.key==='Escape'){setExpanded(false);host.querySelector('button')?.focus()}}}>
  <button className="countryLabel" data-country={country} aria-expanded={expanded} onClick={()=>setExpanded(!expanded)} onContextMenu={e=>{e.preventDefault();setExpanded(true)}}>
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14M5 17h14"/></svg>
- <span><strong>{country}</strong>{inScope&&<small>{project} · Project scope</small>}{tasks.length>0&&<small>{tasks.length} country-wide {tasks.length===1?'objective':'objectives'}</small>}</span></button>
- {expanded&&<div className="countryObjectives" role="group" aria-label={country+' objectives'}>{tasks.map(t=><button key={t.id} onClick={()=>{setExpanded(false);open(t.id)}}>{t.title}</button>)}{projects.map(name=><button className="countryProject" key={name} onClick={()=>{setExpanded(false);openProject(name)}}>Open {name} overview</button>)}</div>}</div>,host)
+ <span><strong>{country}</strong>{inScope&&<small>{project} · Project scope</small>}{tasks.length>0&&<small>{tasks.length} country-wide {tasks.length===1?'objective':'objectives'}</small>}{tracked&&<small className="countryTracked">◆ {tracked.title}</small>}</span></button>
+ {expanded&&<div className="countryObjectives" role="group" aria-label={country+' objectives'}>{tracked&&<button className="countryTracked" onClick={()=>{setExpanded(false);open(tracked.id)}}>Inspect {tracked.title}</button>}{tasks.map(t=><button key={t.id} onClick={()=>{setExpanded(false);open(t.id)}}>{t.title}</button>)}{projects.map(name=><button className="countryProject" key={name} onClick={()=>{setExpanded(false);openProject(name)}}>Open {name} overview</button>)}</div>}</div>,host)
 }

@@ -213,9 +213,14 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await pick('Tower Bridge');await check("document.body.innerText.includes('270 minutes available') && document.body.innerText.includes('Try the south bank')");
  await click('Geospatial');await check("document.querySelector('.countryLabel[data-country=UK]')?.innerText.includes('UK trip · Project scope')");
  await click('World atlas');
- const separated=selector=>"(()=>{const label=document.querySelector("+JSON.stringify(selector)+")?.getBoundingClientRect();const pin=document.querySelector('.waypointBeacon.tracked');return !!label&&!!pin&&[pin,pin.querySelector('.trackedMapName')].every(el=>{if(!el)return false;const r=el.getBoundingClientRect();return r.right+4<=label.left||label.right+4<=r.left||r.bottom+4<=label.top||label.bottom+4<=r.top})})()";
- await check(separated('.countryLabel[data-country=UK]'));
- await clickMapControl('.countryLabel[data-country=UK]');await check(separated('.countryObjectives'));await check("document.querySelector('.countryObjectives').innerText.includes('Open Reunification overview')");await clickMapControl('.countryProject');
+ await check("document.querySelector('.vector-map').dataset.countryScale==='true' && document.querySelector('.countryLabel[data-country=UK] .countryTracked')?.innerText.includes('Tower Bridge') && [...document.querySelectorAll('.waypointBeacon,.placeBadge')].every(el=>el.getClientRects().length===0)");
+ if(process.env.AEGIS_SCOPE_PREVIEW){
+  await check("Number(document.querySelector('.vector-map').dataset.idleZoom)<2");
+  const clip=await evaluate("(()=>{const r=document.querySelector('.countryLabel[data-country=UK]').getBoundingClientRect();return {x:Math.floor(r.x-85),y:Math.floor(r.y-64),width:Math.ceil(r.width+170),height:Math.ceil(r.height+128),scale:1}})()");
+  const {data}=await rpc('Page.captureScreenshot',{format:'png',clip});
+  require('node:fs').writeFileSync(process.env.AEGIS_SCOPE_PREVIEW,Buffer.from(data,'base64'));
+ }
+ await clickMapControl('.countryLabel[data-country=UK]');await check("document.querySelector('.countryObjectives .countryTracked')?.innerText.includes('Tower Bridge')");await check("document.querySelector('.countryObjectives').innerText.includes('Open Reunification overview')");await clickMapControl('.countryProject');
  await check("document.querySelectorAll('.projectOverview button').length===6 && document.querySelector('[aria-label=Project]').value==='UK trip'");
  console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
