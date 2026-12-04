@@ -1,0 +1,41 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react'
+
+type Sub={id:string;title:string;done:boolean;owner:string;priority:string}
+type Doc={id:string;name:string}
+export type CardFields={description?:string;priority?:string;comments?:string[];subs?:Sub[];docs?:Doc[];related?:string[]}
+type Item=CardFields&{id:number;mission:string;title:string;state:string;deps:number[];criterion:string}
+type Props={task:Item;items:Item[];project:string;states:string[];message:string;controls:ReactNode;save:(id:number,p:Partial<Item>)=>void;move:(id:number,state:string)=>void;close:()=>void}
+async function fileStore(id:string,file?:File):Promise<File>{
+ const db=await new Promise<IDBDatabase>((ok,fail)=>{const req=indexedDB.open('aegis.task.files',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error)})
+ return new Promise((ok,fail)=>{const tx=db.transaction('files',file?'readwrite':'readonly'),store=tx.objectStore('files'),req=file?store.put(file,id):store.get(id);tx.oncomplete=()=>{db.close();ok(file||req.result)};tx.onabort=()=>{db.close();fail(tx.error)}})
+}
+function Flag({value='',change,label}:{value?:string;change:(v:string)=>void;label:string}){
+ return <select aria-label={label} value={value} data-priority={value} onChange={e=>change(e.target.value)}>{['','P0 Urgent','P1 High','P2 Normal','P3 Low'].map(v=><option key={v} value={v}>⚑ {v||'Unset'}</option>)}</select>
+}
+export function TaskCard({task:t,items,states,project,save,move,message,close,controls}:Props){
+ const dialog=useRef<HTMLDialogElement>(null),[draft,setDraft]=useState(''),[priority,setPriority]=useState(''),[owner,setOwner]=useState('Me'),[comment,setComment]=useState(''),[mode,setMode]=useState(''),[kind,setKind]=useState('Tasks'),[query,setQuery]=useState(''),[notice,N]=useState('')
+ useEffect(()=>{dialog.current?.showModal()},[])
+ const subs=t.subs||[],related=t.related||[],docs=items.flatMap(i=>i.docs||[]),others=items.filter(i=>i.id!==t.id)
+ const patch=(p:Partial<Item>)=>save(t.id,p)
+ const updateSub=(id:string,p:Partial<Sub>)=>patch({subs:subs.map(s=>s.id===id?{...s,...p}:s)})
+ const catalog=[...others.map(i=>({key:'task-'+i.id,title:i.title})),...docs.map(d=>({key:'doc-'+d.id,title:d.name}))]
+ function link(key:string){
+ if(mode==='Related'){patch({related:[...new Set([...related,key])]})}
+ else{const other=others.find(i=>'task-'+i.id===key)!;const [dependent,required]=mode==='Blocks'?[other,t]:[t,other]
+ const pending=[required.id],seen=new Set<number>();while(pending.length){const n=pending.pop()!;if(n===dependent.id){N('That link would create a cycle.');return}if(!seen.has(n)){seen.add(n);pending.push(...(items.find(i=>i.id===n)?.deps||[]))}}
+ if(dependent.state==='Done'&&required.state!=='Done'){N('Reopen the completed task before adding this prerequisite.');return}save(dependent.id,{deps:[...new Set([...dependent.deps,required.id])]})}
+ setMode('');N('')
+ }
+ async function download(d:Doc){try{const file=await fileStore(d.id);const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=d.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{N('File unavailable in this browser.')}}
+ const latest=useRef(items);latest.current=items
+ return <dialog ref={dialog} className="taskSheet" aria-label={t.title} onClose={close}><header><span>{project}　/　{t.mission}</span><button onClick={close} aria-label="Close task">×</button></header><div className="sheetGrid"><section><small>OBJECTIVE</small><h2>{t.title}</h2><label>Status <select value={t.state} onChange={e=>move(t.id,e.target.value)}>{states.map(v=><option key={v}>{v}</option>)}</select></label> <label>Priority <Flag value={t.priority} change={priority=>patch({priority})} label="Task priority"/></label><label className="sheetDescription">Description<textarea value={t.description??t.criterion} onChange={e=>patch({description:e.target.value})}/></label>
+ <h3>Subtasks <small>{subs.filter(s=>!s.done).length} open · {subs.filter(s=>!s.done&&s.owner==='Me').length} for me</small></h3>
+ <details><summary>Add subtask</summary><form onSubmit={e=>{e.preventDefault();if(!draft.trim())return;patch({subs:[...subs,{id:crypto.randomUUID(),title:draft.trim(),owner,priority,done:false}]});setDraft('');setPriority('');e.currentTarget.closest('details')!.open=false}}><input aria-label="Subtask name" required value={draft} onChange={e=>setDraft(e.target.value)}/><select aria-label="New subtask assignee" value={owner} onChange={e=>setOwner(e.target.value)}><option>Me</option><option>Unassigned</option></select><Flag value={priority} change={setPriority} label="New subtask priority"/><button type="button" onClick={e=>{setDraft('');setPriority('');e.currentTarget.closest('details')!.open=false}}>Cancel</button><button>Save</button></form></details>
+ {subs.map(s=><div className="subTaskRow" key={s.id}><label><input type="checkbox" checked={s.done} onChange={e=>updateSub(s.id,{done:e.target.checked})}/> {s.title}</label><select aria-label="Assignee" value={s.owner} onChange={e=>updateSub(s.id,{owner:e.target.value})}><option>Me</option><option>Unassigned</option></select><Flag value={s.priority} label={'Priority for '+s.title} change={priority=>updateSub(s.id,{priority})}/></div>)}
+ <details><summary>Relate items or link a dependency</summary>{['Related','Blocks','Blocked by'].map(m=><button key={m} onClick={()=>{setMode(m);setQuery('');setKind('Tasks');N('')}}>{m==='Related'?'Relate a task or doc':m}</button>)}{mode&&<div><input autoFocus aria-label="Search items" placeholder="Search by name or ID" value={query} onChange={e=>setQuery(e.target.value)}/>{mode==='Related'&&['Tasks','Docs'].map(k=><button key={k} aria-pressed={k===kind} onClick={()=>setKind(k)}>{k}</button>)}<div className="sheetResults">{catalog.filter(o=>o.key.startsWith(kind==='Docs'?'doc-':'task-')&&(o.title+' '+o.key).toLowerCase().includes(query.toLowerCase())).map(o=><button key={o.key} disabled={mode==='Related'&&related.includes(o.key)} onClick={()=>link(o.key)}>{o.title}</button>)}</div></div>}</details>
+ {related.length>0&&<details open><summary>Related · {related.length}</summary>{related.map(key=><div key={key}>{catalog.find(o=>o.key===key)?.title||'Unavailable item'} <button onClick={()=>patch({related:related.filter(k=>k!==key)})}>Unlink</button></div>)}</details>}
+ {others.filter(o=>o.deps.includes(t.id)||t.deps.includes(o.id)).map(o=>{const after=t.deps.includes(o.id),d=after?t:o;return <div key={o.id}>{after?'Blocked by':'Blocks'} · {o.title} <button onClick={()=>save(d.id,{deps:d.deps.filter(id=>id!==(after?o.id:t.id))})}>Unlink</button></div>})}
+ <h3>Attachments</h3><input aria-label="Attach file" type="file" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;const id=crypto.randomUUID();try{await fileStore(id,file);const current=latest.current.find(i=>i.id===t.id);if(current)save(t.id,{docs:[...(current.docs||[]),{id,name:file.name}]})}catch{N('Could not save the attachment locally.')}}}/>{t.docs?.map(d=><button key={d.id} onClick={()=>download(d)}>{d.name}</button>)}
+ <details><summary>Mission details</summary>{controls}</details><p role="status">{notice||message}</p></section>
+ <section className="sheetDiscussion"><h3>Discussion</h3>{t.comments?.map((c,i)=><p key={i}>{c}</p>)}<form onSubmit={e=>{e.preventDefault();if(comment.trim()){patch({comments:[...(t.comments||[]),comment.trim()]});setComment('')}}}><textarea aria-label="Task comment" placeholder="Add a task comment" value={comment} onChange={e=>setComment(e.target.value)}/><button>Post comment</button></form></section></div></dialog>
+}

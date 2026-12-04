@@ -19,3 +19,4 @@ D0 project scope is an explicit list of countries. The shared atlas badge links 
 Tracked waypoint clearance uses the rendered icon and title bounds. Move the country label horizontally before paint as the camera changes; stacking alone can still obscure the waypoint.
 Use country-level detail below zoom 5. Show the tracked mapped objective by name inside its country badge and reserve local pin symbols for closer zoom.
 Country badge totals count distinct missions and individual objectives assigned to the country across the active project. Mission and pathway filters affect the directory, while the badge retains the project totals and tracked objective name.
+ADR-003 adopts one editable objective card for board and atlas entry points. Task relations, prerequisite edges and local attachment content have separate representations.
