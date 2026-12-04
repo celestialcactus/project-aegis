@@ -193,7 +193,7 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await selectFilter('Project','Reunification');await selectFilter('Pathway','US fiancé(e) · K-1');
  await check("document.querySelector('.missionDirectory').innerText.includes('Review K-1 eligibility') && !document.querySelector('.missionDirectory').innerText.includes('Tower Bridge')");
  await branch('Marriage paths · Indonesia');await check("document.querySelector('.countryGroup')?.textContent.includes('Indonesia') && document.querySelectorAll('[data-objective]').length===0");
- await check("document.querySelector('.countryLabel[data-country=Indonesia]')?.innerText.includes('Indonesia') && document.querySelector('.countryLabel[data-country=Indonesia]').innerText.includes('2 country-wide objectives')");
+ await check("document.querySelector('.countryLabel[data-country=Indonesia]')?.innerText.includes('Indonesia') && document.querySelector('.countryLabel[data-country=Indonesia]').innerText.includes('2 missions · 4 objectives')");
  const clickMapControl=async selector=>{
   const expression="(()=>{const b=document.querySelector("+JSON.stringify(selector)+");if(!b)return null;const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()";
   await check(expression);const center=await evaluate(expression);
@@ -213,7 +213,7 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await pick('Tower Bridge');await check("document.body.innerText.includes('270 minutes available') && document.body.innerText.includes('Try the south bank')");
  await click('Geospatial');await check("document.querySelector('.countryLabel[data-country=UK]')?.innerText.includes('UK trip · Project scope')");
  await click('World atlas');
- await check("document.querySelector('.vector-map').dataset.countryScale==='true' && document.querySelector('.countryLabel[data-country=UK] .countryTracked')?.innerText.includes('Tower Bridge') && [...document.querySelectorAll('.waypointBeacon,.placeBadge')].every(el=>el.getClientRects().length===0)");
+ await check("document.querySelector('.vector-map').dataset.countryScale==='true' && document.querySelector('.countryLabel[data-country=UK] .countryTrackedName')?.innerText.includes('Tower Bridge') && [...document.querySelectorAll('.waypointBeacon,.placeBadge')].every(el=>el.getClientRects().length===0)");
  if(process.env.AEGIS_SCOPE_PREVIEW){
   await check("Number(document.querySelector('.vector-map').dataset.idleZoom)<2");
   const clip=await evaluate("(()=>{const r=document.querySelector('.countryLabel[data-country=UK]').getBoundingClientRect();return {x:Math.floor(r.x-85),y:Math.floor(r.y-64),width:Math.ceil(r.width+170),height:Math.ceil(r.height+128),scale:1}})()");

@@ -18,3 +18,4 @@ The UK travel branch uses the private offline MapLibre configuration from 3ba7de
 D0 project scope is an explicit list of countries. The shared atlas badge links to each applicable project and lists the current filter's country-wide objectives. See ADR-002.md.
 Tracked waypoint clearance uses the rendered icon and title bounds. Move the country label horizontally before paint as the camera changes; stacking alone can still obscure the waypoint.
 Use country-level detail below zoom 5. Show the tracked mapped objective by name inside its country badge and reserve local pin symbols for closer zoom.
+Country badge totals count distinct missions and individual objectives assigned to the country across the active project. Mission and pathway filters affect the directory, while the badge retains the project totals and tracked objective name.
