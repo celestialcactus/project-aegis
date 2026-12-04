@@ -193,13 +193,13 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await selectFilter('Project','Reunification');await selectFilter('Pathway','US fiancé(e) · K-1');
  await check("document.querySelector('.missionDirectory').innerText.includes('Review K-1 eligibility') && !document.querySelector('.missionDirectory').innerText.includes('Tower Bridge')");
  await branch('Marriage paths · Indonesia');await check("document.querySelector('.countryGroup')?.textContent.includes('Indonesia') && document.querySelectorAll('[data-objective]').length===0");
- await check("document.querySelector('.countryLabel')?.innerText.includes('Indonesia') && document.querySelector('.countryLabel').innerText.includes('2 objectives')");
+ await check("document.querySelector('.countryLabel[data-country=Indonesia]')?.innerText.includes('Indonesia') && document.querySelector('.countryLabel[data-country=Indonesia]').innerText.includes('2 country-wide objectives')");
  const clickMapControl=async selector=>{
   const expression="(()=>{const b=document.querySelector("+JSON.stringify(selector)+");if(!b)return null;const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return b.contains(document.elementFromPoint(x,y))?{x,y}:null})()";
   await check(expression);const center=await evaluate(expression);
   for(const type of ['mousePressed','mouseReleased'])await rpc('Input.dispatchMouseEvent',{type,...center,button:'left',clickCount:1});
  };
- await clickMapControl('.countryLabel');
+ await clickMapControl('.countryLabel[data-country=Indonesia]');
  await check("document.querySelector('.countryObjectives')?.innerText.includes('Assess the divorce path')");
  await clickMapControl('.countryObjectives button');await check("document.querySelector('.objective-popup')?.innerText.includes('Indonesia · Country-wide')");
  await click('Open task');await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Assess the annulment path')");
@@ -211,30 +211,11 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await selectFilter('Project','UK trip');await click('Project overview');await check("document.querySelectorAll('.projectOverview button').length===6");
  await evaluate("Array.from(document.querySelectorAll('.projectOverview button')).find(b=>b.innerText.includes('Photo day')).click()");
  await pick('Tower Bridge');await check("document.body.innerText.includes('270 minutes available') && document.body.innerText.includes('Try the south bank')");
+ await click('Geospatial');await check("document.querySelector('.countryLabel[data-country=UK]')?.innerText.includes('UK trip · Project scope')");
+ await click('World atlas');
+ await clickMapControl('.countryLabel[data-country=UK]');await check("document.querySelector('.countryObjectives').innerText.includes('Open Reunification overview')");await clickMapControl('.countryProject');
+ await check("document.querySelectorAll('.projectOverview button').length===6 && document.querySelector('[aria-label=Project]').value==='UK trip'");
  console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},150000);
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(async()=>{clearTimeout(timeout);if(socket)socket.close();browser.kill()});
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

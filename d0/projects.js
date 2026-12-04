@@ -1,5 +1,11 @@
 import {branches as itinerary} from './records.js'
 export const UK='UK trip', reunion='Reunification', marriage='Marriage paths · Indonesia'
+/** National scope is independent of the coordinates of individual tasks. */
+/** @type {Record<string,string[]>} */
+export const projectCountries = {
+ [UK]:['UK'],
+ [reunion]:['Indonesia','US','UK']
+}
 export const pathways={
  'US fiancé(e) · K-1':[marriage,'US fiancé(e) eligibility'],
  'US spouse':[marriage,'US spouse eligibility'],

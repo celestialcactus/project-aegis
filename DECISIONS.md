@@ -15,3 +15,4 @@ Use a minimized synthetic mission casebook as the default D0 entry point. Keep t
 Start at local district scale to make 3D interaction apparent. Use a rotatable globe for jurisdiction context. Treat Done as the terminal state for prerequisite evaluation and all other board states, including custom states, as nonterminal. Keep these choices reviewable at D1.
 
 The UK travel branch uses the private offline MapLibre configuration from 3ba7de4. See ADR-001.md.
+D0 project scope is an explicit list of countries. The shared atlas badge links to each applicable project and lists the current filter's country-wide objectives. See ADR-002.md.
