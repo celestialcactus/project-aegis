@@ -1,13 +1,13 @@
 import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import type {Place} from './Places'
-export type WheelTarget={x:number;y:number;place:Place;objective?:number;objectiveName?:string;saved:boolean}
-type Props={followed:boolean;branches:string[];activeBranch:string;manage:(a:string,id:number,title:string,note:string,branch:string)=>void;tasks:{key?:string;note?:string;id:number;title:string;mission:string;point?:number[]|null}[];target:WheelTarget;close:()=>void;act:(action:string,name?:string,note?:string,id?:number)=>void}
+export type WheelTarget={x:number;y:number;place:Place;objective?:number;objectiveName?:string;saved:boolean;choices?:WheelTarget[]}
+type Props={chooseTarget:(t:WheelTarget)=>void;followed:boolean;branches:string[];activeBranch:string;manage:(a:string,id:number,title:string,note:string,branch:string)=>void;tasks:{key?:string;note?:string;id:number;title:string;mission:string;point?:number[]|null}[];target:WheelTarget;close:()=>void;act:(action:string,name?:string,note?:string,id?:number)=>void}
 const polar=(r:number,a:number)=>[180+r*Math.cos(a*Math.PI/180),180+r*Math.sin(a*Math.PI/180)]
 function sector(inner:number,outer:number,start:number,end:number){
  return 'M'+polar(outer,start)+' A'+outer+' '+outer+' 0 0 1 '+polar(outer,end)+' L'+polar(inner,end)+' A'+inner+' '+inner+' 0 0 0 '+polar(inner,start)+'Z'
 }
-export function PinWheel({followed,branches,activeBranch,manage,tasks,target,close,act}:Props){
+export function PinWheel({chooseTarget,followed,branches,activeBranch,manage,tasks,target,close,act}:Props){
  const [branch,B]=useState(-1),[naming,N]=useState(''),[name,S]=useState(target.place.name==='Map pin'?'':target.place.name)
  const [note,setNote]=useState(target.place.note||''),[taskId,setTaskId]=useState(target.objective??0)
  const [branchName,setBranchName]=useState(activeBranch),[title,setTitle]=useState(''),[taskNote,setTaskNote]=useState('')
@@ -20,7 +20,7 @@ export function PinWheel({followed,branches,activeBranch,manage,tasks,target,clo
  const menus=[[...['Task objective','Place of interest'],...(target.saved||target.objective?['Manage']:[])],['Walk','Transit','Car'],target.objective!=null?['Objective','Use as origin']:['Use as origin','Name & track'],['Single pulse','Double pulse']]
  const size=Math.min(360,window.innerWidth-8,window.innerHeight-8)
  useEffect(()=>{const prev=document.activeElement as HTMLElement
- panel.current?.querySelector<SVGElement>('g[role=button]')?.focus()
+ panel.current?.querySelector<HTMLElement>('g[role=button],button')?.focus()
  return ()=>prev?.focus?.()},[])
  function choose(value:string){
   if(['Task objective','Place of interest','Name & track'].includes(value)){N(value);return}
@@ -34,7 +34,7 @@ export function PinWheel({followed,branches,activeBranch,manage,tasks,target,clo
  return createPortal(<div className="wheelBackdrop" onPointerDown={e=>{if(e.target===e.currentTarget)close()}} onContextMenu={e=>e.preventDefault()} onKeyDown={e=>{
  if(e.key==='Escape'){e.preventDefault();if(naming)N('');else if(branch>=0){B(-1);panel.current?.querySelector<SVGElement>('g[role=button]')?.focus()}else close()}
  }}><div className="pinWheel" role="dialog" aria-label="Map actions" ref={panel} style={{width:size,height:size,left:Math.max(4,Math.min(innerWidth-size-4,target.x-size/2)),top:Math.max(4,Math.min(innerHeight-size-4,target.y-size/2))}}>
- {naming==='Task objective'||naming==='Create task'?<form className="taskLocationForm" onSubmit={e=>{
+ {target.choices?<section className="mapHitList" aria-label="Choose map item"><header><h3>At this location</h3><button aria-label="Close chooser" onClick={close}>×</button></header>{target.choices.map(item=><button key={item.objective?'task-'+item.objective:item.place.id} onClick={()=>chooseTarget(item)}><small>{item.objective?'Task objective':'Place of interest'}</small><strong>{item.objectiveName||item.place.name}</strong></button>)}</section>:naming==='Task objective'||naming==='Create task'?<form className="taskLocationForm" onSubmit={e=>{
  e.preventDefault()
  if(naming==='Create task'){if(title.trim())manage('Create task',0,title.trim(),taskNote.trim(),branchName)}
  else if(taskId)act('Task objective',target.place.name,target.place.note,taskId)

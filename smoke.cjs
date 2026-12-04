@@ -151,9 +151,14 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await evaluate("(()=>{let e=document.querySelector('.pinWheel select');e.value=[...e.options].find(o=>o.textContent.endsWith('Early dinner')).value;e.dispatchEvent(new Event('change',{bubbles:true}))})()");
  await click('Set objective location');await check("!!document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
  await rpc('Page.reload',{});await check("document.querySelector('.routeTracker strong')?.textContent==='River viewpoint' && !!document.querySelector('[aria-label=\"Inspect objective Early dinner\"]')");
+ const chooseHit=async(kind,title)=>{
+  if(await evaluate("!!document.querySelector('.mapHitList')")){
+   await evaluate("Array.from(document.querySelectorAll('.mapHitList>button')).find(b=>b.querySelector('small').textContent==="+JSON.stringify(kind)+"&&b.querySelector('strong').textContent==="+JSON.stringify(title)+").click()");
+  }
+ };
  const placeMenu=async()=>{
   const xy=await evaluate("(()=>{const r=document.querySelector('[aria-label=\"Inspect place River viewpoint\"]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
-  await right(...xy);
+  await right(...xy);await chooseHit('Place of interest','River viewpoint');
  };
  const field=async value=>evaluate("(()=>{const el=document.querySelector('.pinWheel input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,"+JSON.stringify(value)+");el.dispatchEvent(new Event('input',{bubbles:true}))})()");
  await check("!!document.querySelector('[aria-label=\"Inspect place River viewpoint\"]')");
@@ -164,7 +169,7 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  const objectiveMenu=async title=>{
   await check("(()=>{const b=Array.from(document.querySelectorAll('[data-objective]')).find(b=>b.title==="+JSON.stringify(title)+");if(!b)return false;const r=b.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('[data-objective]')===b})()");
   const xy=await evaluate("(()=>{const b=Array.from(document.querySelectorAll('[data-objective]')).find(b=>b.title==="+JSON.stringify(title)+");const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()");
-  await right(...xy);await check("Array.from(document.querySelectorAll('.pinWheel svg g')).map(g=>g.ariaLabel).join(',')==='Edit,Move pin,Delete'");
+  await right(...xy);await chooseHit('Task objective',title);await check("Array.from(document.querySelectorAll('.pinWheel svg g')).map(g=>g.ariaLabel).join(',')==='Edit,Move pin,Delete'");
  };
  await objectiveMenu('Photograph the viewpoint');await shot('objective-actions');await wheelAction('Edit');await field('New viewpoint photo');await click('Save changes');
  await objectiveMenu('New viewpoint photo');await wheelAction('Move pin');await click('Cancel');
@@ -184,6 +189,10 @@ await click('3D');await check("Number(document.querySelector('.vector-map')?.dat
  await placeMenu();await wheelAction('Remove');await click('Cancel');
  await placeMenu();await wheelAction('Remove');await click('Remove place');
  await rpc('Page.reload',{});await check("document.querySelector('.missionDirectory') && !document.querySelector('[aria-label=\"Inspect place River viewpoint\"]') && !document.querySelector('[aria-label=\"Objective New viewpoint photo\"]')");
+ await branch('Marriage paths · Indonesia');await check("document.querySelector('.countryGroup')?.textContent.includes('Indonesia') && document.querySelectorAll('[data-objective]').length===0");
+ await pick('Assess the annulment path');await check("document.querySelector('.objective-popup')?.innerText.includes('Indonesia · Country-wide')");
+ await click('Open task');await check("document.querySelector('.tasktile.chosen')?.innerText.includes('Assess the annulment path')");
+ await click('Sequence');await check("!!document.querySelector('[aria-label=\"Select Assess the divorce path\"]')");
  console.log('PASS · browser interaction, reload, constraints and shared selection');
 }
 const timeout=setTimeout(()=>{browser.kill();process.exit(1)},150000);

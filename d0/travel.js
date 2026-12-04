@@ -1,12 +1,25 @@
 import photoLandmarks from './photo-landmarks.json'
-import {records,branches} from './records.js';
+import {records,branches as travelBranches} from './records.js';
 /* Travel extension for the exported D0 React workspace. Coordinates are approximate
    public landmarks. Uncertain activities and transfers have no point geometry. */
 const travelKey = 'aegis.uk.d0.v2';
+const marriageMission='Marriage paths · Indonesia';
+const branches=[...travelBranches,marriageMission];
+function marriageTasks(afterId){
+ return ['annulment','divorce'].map((path,i)=>({
+  id:afterId+i+1,key:'id-marriage-'+path,title:'Assess the '+path+' path',mission:marriageMission,
+  country:'Indonesia',city:'Indonesia',point:null,place:-1,deps:[],state:'Queued',choice:'Candidate',
+  criterion:'Record the outcome of an independent review of the '+path+' option. Feasibility is unassessed.'
+ }));
+}
+function withCountryScenario(saved){
+ if(saved.countryScenario||!Array.isArray(saved.tasks))return saved;
+ return {...saved,tasks:[...saved.tasks,...marriageTasks(Math.max(0,...saved.tasks.map(t=>t.id)))]};
+}
 function readReplay() {
   try {
     const saved=JSON.parse(localStorage.getItem(travelKey));
-    if(saved)return saved;
+    if(saved)return withCountryScenario(saved);
     const legacy=JSON.parse(localStorage.getItem('aegis.uk.exploration.v1'));
     if(!legacy)return {};
     const tasks=travelTasks.map(task=>({...task,
@@ -24,12 +37,13 @@ const travelPoints = {
  '3-1':[-0.1608,51.5135],'3-5':[-0.123,51.512],
  ...Object.fromEntries(photoLandmarks.map(t=>[t.key,t.point]))
 };
-const travelTasks = records.map((r,index)=>({
+const itineraryTasks = records.map((r,index)=>({
  id:index+1, key:r.id,title:r.name,mission:branches[r.branch],city:r.id==='0-0'||r.id==='5-2'?'US':'UK',
  place:-1, point:travelPoints[r.id],criterion:r.evidence,window:r.window,kind:r.kind,
  state:r.kind==='reported'?'Done':'Queued',deps:r.id==='0-2'?[2]:r.id==='5-2'?[index]:[],
  choice:['candidate','alternative'].includes(r.kind)?'Candidate':'Included'
 }));
+const travelTasks=[...itineraryTasks,...marriageTasks(itineraryTasks.length)];
 function travelControls(jsx, task, tasks, update, departure, setDeparture) {
  const el=(type,props,...children)=>jsx(type,{...props,children:children.length===0?undefined:children.length===1?children[0]:children});
  const [h,m]=departure.split(':').map(Number);

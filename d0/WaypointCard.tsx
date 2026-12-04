@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {createPortal} from 'react-dom'
 import {Map as GLMap,Popup} from 'maplibre-gl'
 
-export type WaypointRecord={id:number;title:string;point?:number[]|null;key?:string;kind?:string;mission:string;choice?:string;note?:string}
+export type WaypointRecord={id:number;title:string;country?:string;point?:number[]|null;key?:string;kind?:string;mission:string;choice?:string;note?:string}
 export function photoStops(tasks:WaypointRecord[]){
  return tasks.filter(t=>t.key?.startsWith('4-') && t.point && t.choice!=='Dropped')
 }
@@ -26,7 +26,7 @@ export function WaypointCard({details,place,anchor,inspectPlace,map,task,tasks,t
  const index=stops.findIndex(t=>t.id===task.id)
  const next=index>=0?stops[index+1]:undefined
  const content=<section aria-label="Objective waypoint"><small>{task.mission} · {task.kind==='pinned'?'Pinned objective':'Objective'}</small>
-  <h3>{task.title}</h3>{place?<button onClick={inspectPlace}>Place · {place}</button>:<small>Location unknown</small>}
+  <h3>{task.title}</h3>{place?<button onClick={inspectPlace}>Place · {place}</button>:<small>{task.country&&!task.point?task.country+' · Country-wide':task.point?'Mapped waypoint':'Location unknown'}</small>}
   <div><button onClick={()=>track(tracked===task.id?null:task.id)}>{tracked===task.id?'Untrack objective':'Track objective'}</button> <button onClick={openBoard}>Open task</button></div>
   {next&&<p>Next planned stop · <strong>{next.title}</strong> {next.kind==='optional'&&<button onClick={()=>drop(next.id)}>Drop {next.title}</button>}</p>}
   {index>=0&&<small>Offline route preview · endpoints use nearby streets</small>}
